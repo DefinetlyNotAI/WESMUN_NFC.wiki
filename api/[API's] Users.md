@@ -239,16 +239,19 @@ Cookie: session_token=<token>
 
 ```json
 {
-  "error": "Forbidden"
+  "error": "Cannot delete Emergency Admin account"
 }
 ```
 
 ### Notes
 
 - Cannot delete your own account (security measure)
+- Cannot delete Emergency Admin account (security measure)
+- **Can delete wesmun.com members** via singular deletion
 - Creates audit log entry before deletion
 - Cascading delete removes all associated data (profile, NFC links, sessions)
 - Action is irreversible
+- All user roles (user, security, overseer, admin) can be deleted except emergency admin
 - IP address and user agent are logged
 - Audit Log creates `user_delete` entry with deleted user's name, email, role, and actor details
 
@@ -441,10 +444,12 @@ Content-Type: application/json
 
 - Cannot delete own account
 - Cannot delete admin, security, or overseer role accounts
+- **Cannot delete @wesmun.com email accounts** (use singular delete endpoint instead)
 - Missing user IDs are reported in response
-- Forbidden deletions (protected roles) are reported separately
+- Forbidden deletions (protected roles and wesmun emails) are reported separately
 - Creates individual audit log entries for each deletion
 - Partial success is possible (some deleted, some forbidden)
+- **Only regular 'user' role accounts with non-wesmun emails are deleted**
 - Audit Logs: 
   - Creates one `user_bulk_delete` entry with list of all deleted users (names, emails, roles, IDs) and count
   - Creates individual `user_delete` entries for each deleted user with full details

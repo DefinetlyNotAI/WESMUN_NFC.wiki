@@ -122,7 +122,7 @@ admin@wesmun.com, System Admin, AdminPass789
 
 ### Features
 
-- ✅ Can login with credentials
+- ✅ Can log in with credentials
 - ✅ Pre-approved (no pending status)
 - ✅ Default 'security' role
 - ✅ Full system access
@@ -179,17 +179,19 @@ admin@wesmun.com, System Admin, AdminPass789
 
 ## Comparison Table
 
-| Feature | Regular Users | Team Members |
-|---------|---------------|--------------|
-| **Email Domain** | Non-wesmun | @wesmun.com ONLY |
-| **CSV Format** | email, name | email, name, password |
-| **Password** | None | Required (min 6 chars) |
-| **Default Role** | user | security |
-| **Can Login** | ❌ No | ✅ Yes |
-| **Has NFC Link** | ✅ Yes | ❌ No |
-| **Required Role** | security, admin | admin only |
-| **Approval Status** | approved | approved |
-| **Use Case** | Attendee tracking | Staff access |
+| Feature               | Regular Users     | Team Members                      |
+|-----------------------|-------------------|-----------------------------------|
+| **Email Domain**      | Non-wesmun        | @wesmun.com ONLY                  |
+| **CSV Format**        | email, name       | email, name, password             |
+| **Password**          | None              | Required (min 6 chars)            |
+| **Default Role**      | user              | security                          |
+| **Can Login**         | ❌ No              | ✅ Yes                             |
+| **Has NFC Link**      | ✅ Yes             | ❌ No                              |
+| **Required Role**     | security, admin   | admin only                        |
+| **Approval Status**   | approved          | approved                          |
+| **Use Case**          | Attendee tracking | Staff access                      |
+| **Bulk Deletion**     | ✅ Allowed         | ❌ Protected (use singular delete) |
+| **Singular Deletion** | ✅ Allowed         | ✅ Allowed                         |
 
 ---
 
@@ -451,6 +453,58 @@ users.forEach((u, idx) => {
   }
 })
 ```
+
+---
+
+## User Deletion Rules
+
+### Singular Deletion
+
+**Endpoint:** `DELETE /api/users/[userId]`
+
+**Allowed:**
+- ✅ All user types (regular users and team members)
+- ✅ All roles (user, security, overseer, admin)
+- ✅ Wesmun.com email accounts
+- ✅ Non-wesmun email accounts
+
+**Restrictions:**
+- ❌ Cannot delete self
+- ❌ Cannot delete Emergency Admin account
+
+**Use Case:** When you need to remove a specific team member or user account
+
+### Bulk Deletion
+
+**Endpoint:** `POST /api/users/bulk-delete`
+
+**Allowed:**
+- ✅ Regular 'user' role accounts with non-wesmun emails only
+
+**Protected (Automatically Skipped):**
+- ❌ Admin role accounts
+- ❌ Security role accounts
+- ❌ Overseer role accounts
+- ❌ Emergency Admin account
+- ❌ **All @wesmun.com email accounts**
+- ❌ Self (current user)
+
+**Use Case:** Mass cleanup of regular attendee/delegate accounts
+
+**Important Notes:**
+- Bulk deletion is designed for regular attendees only
+- To delete wesmun.com members, use the singular delete button for each user
+- Protected accounts are reported in the `forbidden` array in response
+- UI shows warning: "To delete wesmun.com members, use the singular delete button"
+
+### Why the Restriction?
+
+Wesmun.com emails represent team members with system access. The restriction on bulk deletion:
+
+1. **Prevents accidental mass deletion** of staff accounts
+2. **Forces deliberate action** - admin must click delete for each team member
+3. **Provides safety net** - harder to accidentally delete entire team
+4. **Maintains audit trail** - each team member deletion is a separate action
 
 ---
 
