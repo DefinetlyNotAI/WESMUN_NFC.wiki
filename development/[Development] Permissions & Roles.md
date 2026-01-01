@@ -35,7 +35,8 @@ The system has four distinct user roles, each with specific permissions and capa
 ### 2. Security
 
 **Role Name:** `security`  
-**Description:** Security personnel with scanning and check-in privileges
+**Description:** Security personnel with scanning and check-in privileges  
+**Default Role:** For @wesmun.com team members created via bulk import
 
 **Use Cases:**
 
@@ -43,6 +44,7 @@ The system has four distinct user roles, each with specific permissions and capa
 - Bag check operations
 - Attendance/check-in scanning
 - Entry point monitoring
+- Default role for wesmun team member accounts
 
 **Typical Workflow:**
 
@@ -59,6 +61,8 @@ The system has four distinct user roles, each with specific permissions and capa
 - Limited to operational fields only
 - Can only mark fields as true, not false (security measure to prevent accidental data removal)
 - Ideal for front-line staff
+- Default role for @wesmun.com email accounts
+- Wesmun team members created via bulk import are automatically assigned this role
 
 ---
 
@@ -549,6 +553,121 @@ const isEmergencyAdmin =
 if (!isEmergencyAdmin) {
     return NextResponse.json({error: "Forbidden"}, {status: 403});
 }
+```
+
+---
+
+## Role Assignment Rules
+
+### Email-Based Role Restrictions
+
+The system enforces strict role assignment rules based on email domains to maintain security and proper access control.
+
+#### @wesmun.com Email Accounts
+
+**Restrictions:**
+
+- **CANNOT** be assigned the `user` role
+- **MUST** use one of: `security`, `overseer`, or `admin`
+- Role changes are **only allowed** for @wesmun.com emails
+- Default role for bulk-created wesmun accounts: `security`
+
+**Validation:**
+
+- Applied at API level (cannot be bypassed)
+- Returns `403 Forbidden` if attempting to assign `user` role
+- Client-side UI hides `user` role option for wesmun emails
+
+**Rationale:**
+
+- Wesmun emails represent team members, not attendees
+- Team members need operational/administrative access
+- Prevents accidental downgrade of team member privileges
+- Maintains clear separation between staff and delegates
+
+**Endpoints Affected:**
+
+- `PATCH /api/users/[userId]` - Single user role update
+- `PATCH /api/users/bulk-update` - Bulk user role update
+- `POST /api/auth/register` - Self-registration (creates with `security` role)
+- `POST /api/users/create-wesmun-users/bulk` - Bulk team member creation
+
+**Error Message:**
+
+```json
+{
+  "error": "Wesmun email accounts cannot be assigned the 'user' role. Please use 'security', 'overseer', or 'admin' instead."
+}
+```
+
+#### Non-wesmun Email Accounts
+
+**Restrictions:**
+
+- **Cannot** have roles changed at all
+- Permanently assigned `user` role
+- Created as data-only accounts (no login)
+- Include NFC links for tracking
+
+**Validation:**
+
+- Role selector is disabled in UI
+- API returns `403 Forbidden` if role change attempted
+- Clear messaging: "Role changes only allowed for @wesmun.com accounts"
+
+**Rationale:**
+
+- These are delegate/attendee accounts
+- Should not have system access
+- Role changes could compromise security
+- NFC-based tracking only
+
+#### Summary Table
+
+| Email Domain  | Allowed Roles             | Can Change Role? | Has NFC Link? | Can Login? |
+|---------------|---------------------------|------------------|---------------|------------|
+| @wesmun.com   | security, overseer, admin | ✅ Yes            | ❌ No          | ✅ Yes      |
+| Other domains | user (only)               | ❌ No             | ✅ Yes         | ❌ No       |
+
+### Role Assignment Methods
+
+#### 1. Self-Registration
+
+```typescript
+// lib/auth.ts - registerUser()
+// Wesmun emails register with 'security' role (pending approval)
+role_id: 2  // security role
+approval_status: 'pending'
+```
+
+#### 2. Bulk Wesmun Team Member Creation
+
+```typescript
+// lib/auth.ts - createWesmunUser()
+// Admin-created wesmun accounts default to 'security'
+role_id: 2  // security role
+approval_status: 'approved'
+has_password: true
+creates_nfc_link: false
+```
+
+#### 3. Bulk Regular User Creation
+
+```typescript
+// lib/auth.ts - createDataOnlyUser()
+// Regular users are data-only attendees
+role_id: 1  // user role
+approval_status: 'approved'
+has_password: false
+creates_nfc_link: true
+```
+
+#### 4. Manual Role Change (Admin Only)
+
+```typescript
+// Only for @wesmun.com emails
+// Cannot assign 'user' role
+// Can assign: security, overseer, admin
 ```
 
 ---

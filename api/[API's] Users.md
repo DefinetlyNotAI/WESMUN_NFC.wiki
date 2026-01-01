@@ -157,6 +157,12 @@ Content-Type: application/json
 }
 ```
 
+```json
+{
+  "error": "Wesmun email accounts cannot be assigned the 'user' role. Please use 'security', 'overseer', or 'admin' instead."
+}
+```
+
 **Error (404 Not Found):**
 
 ```json
@@ -168,6 +174,8 @@ Content-Type: application/json
 ### Notes
 
 - Role changes are restricted to users with @wesmun.com email addresses
+- **Wesmun emails CANNOT be assigned 'user' role** - they must use security, overseer, or admin roles
+- Non-wesmun emails cannot have their role changed at all
 - If profile doesn't exist, it will be created automatically
 - Creates audit log entry for all changes
 - Cannot update own account (must use different endpoint)
@@ -335,11 +343,18 @@ Content-Type: application/json
 }
 ```
 
+```json
+{
+  "error": "Wesmun email accounts cannot be assigned the 'user' role. Please use 'security', 'overseer', or 'admin' instead."
+}
+```
+
 ### Notes
 
 - All specified users receive the same updates
 - Creates profiles if they don't exist
 - Role changes only apply to @wesmun.com email accounts
+- **Wesmun emails CANNOT be assigned 'user' role** - only security, overseer, or admin
 - Missing user IDs are reported but don't cause failure
 - Single audit log entry created for entire bulk operation
 - Transaction-safe: all or nothing for database consistency
@@ -635,6 +650,150 @@ Content-Type: application/json
 
 ---
 
+## POST /api/users/create-wesmun-users/bulk
+
+Creates multiple wesmun team members with login credentials (bulk creation).
+
+### Authentication
+
+Required: Yes  
+Required Roles: `admin`
+
+### Request
+
+**Headers:**
+
+```
+Cookie: session_token=<token>
+Content-Type: application/json
+```
+
+**Body:**
+
+```json
+{
+  "users": [
+    {
+      "email": "security1@wesmun.com",
+      "name": "Security Staff One",
+      "password": "SecurePass123"
+    },
+    {
+      "email": "organizer@wesmun.com",
+      "name": "Event Organizer",
+      "password": "OrganizerPass456"
+    }
+  ]
+}
+```
+
+**Parameters:**
+
+- `users` (array, required): Array of team member objects
+    - `email` (string, required): Must be @wesmun.com email
+    - `name` (string, required): User's full name
+    - `password` (string, required): Password (min 6 characters)
+
+### Response
+
+**Success (200 OK):**
+
+```json
+{
+  "success": true,
+  "results": [
+    {
+      "email": "security1@wesmun.com",
+      "success": true,
+      "message": "Wesmun team member created successfully",
+      "user": {
+        "id": "uuid-1",
+        "email": "security1@wesmun.com",
+        "name": "Security Staff One"
+      }
+    },
+    {
+      "email": "organizer@wesmun.com",
+      "success": true,
+      "message": "Wesmun team member created successfully",
+      "user": {
+        "id": "uuid-2",
+        "email": "organizer@wesmun.com",
+        "name": "Event Organizer"
+      }
+    }
+  ]
+}
+```
+
+**With Failures:**
+
+```json
+{
+  "success": true,
+  "results": [
+    {
+      "email": "security1@wesmun.com",
+      "success": true,
+      "message": "Wesmun team member created successfully",
+      "user": {}
+    },
+    {
+      "email": "invalid@gmail.com",
+      "success": false,
+      "message": "Only @wesmun.com email addresses are allowed"
+    },
+    {
+      "email": "short@wesmun.com",
+      "success": false,
+      "message": "Password must be at least 6 characters"
+    }
+  ]
+}
+```
+
+**Error (400 Bad Request):**
+
+```json
+{
+  "error": "Users array is required"
+}
+```
+
+**Error (401 Unauthorized):**
+
+```json
+{
+  "error": "Unauthorized"
+}
+```
+
+**Error (403 Forbidden):**
+
+```json
+{
+  "error": "Forbidden"
+}
+```
+
+### Notes
+
+- **Only admin** can create wesmun team members
+- **Only @wesmun.com emails** are accepted
+- Users are created with **'security' role by default** (role_id 2)
+- Users are **pre-approved** (no pending status)
+- Can sign in immediately with provided credentials
+- **NO NFC links** are created (team members use login credentials)
+- Passwords are hashed using SHA-256
+- Individual failures don't prevent other users from being created
+- Each successful creation generates an audit log entry
+- Audit Logs:
+  - Creates `create_wesmun_user` entry for each user with full details
+  - Includes actor information (admin who created them)
+  - Does NOT include password in audit logs (security)
+
+---
+
 ## GET /api/users/export
 
 Exports user data as CSV or PDF (also supports POST).
@@ -828,5 +987,35 @@ const response = await fetch('/api/users/create-data-only/bulk', {
 
 const data = await response.json();
 console.log('Created users:', data.results);
+```
+
+### Create Bulk Wesmun Team Members
+
+```javascript
+const response = await fetch('/api/users/create-wesmun-users/bulk', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify({
+        users: [
+            {
+                email: 'security@wesmun.com',
+                name: 'Security Staff',
+                password: 'SecurePassword123'
+            },
+            {
+                email: 'organizer@wesmun.com',
+                name: 'Event Organizer',
+                password: 'OrganizerPass456'
+            },
+        ],
+    }),
+});
+
+const data = await response.json();
+console.log('Created team members:', data.results);
+// Note: Team members have NO NFC links - they use login credentials
 ```
 
