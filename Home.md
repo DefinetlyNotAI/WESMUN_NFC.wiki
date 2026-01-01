@@ -14,7 +14,7 @@ includes:
 - Role-based access control (RBAC)
 - NFC link generation and scanning
 - User profile management
-- Audit logging
+- Comprehensive audit logging ⇒ Enhanced with old/new value tracking
 - Bulk operations support
 - CSV/PDF export functionality
 

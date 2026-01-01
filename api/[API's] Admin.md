@@ -159,6 +159,7 @@ Content-Type: application/json
 - Approved users can immediately log in
 - Rejected users cannot log in (effectively blocked)
 - Action is reversible (can change status later via direct database update)
+- Audit Log ⇒ Includes approval status, target user's name and email, and actor's name and email
 
 ---
 

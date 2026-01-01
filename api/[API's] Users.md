@@ -172,6 +172,10 @@ Content-Type: application/json
 - Creates audit log entry for all changes
 - Cannot update own account (must use different endpoint)
 - All fields are optional - only provided fields are updated
+- **Audit Logs**: 
+  - `role_update` - Includes old role, new role, actor/target names and emails
+  - `profile_update_admin` - Includes old values, new values, actor/target names and emails
+  - IP address and user agent are logged for all changes
 
 ---
 
@@ -238,6 +242,7 @@ Cookie: session_token=<token>
 - Cascading delete removes all associated data (profile, NFC links, sessions)
 - Action is irreversible
 - IP address and user agent are logged
+- Audit Log creates `user_delete` entry with deleted user's name, email, role, and actor details
 
 ---
 
@@ -425,6 +430,10 @@ Content-Type: application/json
 - Forbidden deletions (protected roles) are reported separately
 - Creates individual audit log entries for each deletion
 - Partial success is possible (some deleted, some forbidden)
+- Audit Logs: 
+  - Creates one `user_bulk_delete` entry with list of all deleted users (names, emails, roles, IDs) and count
+  - Creates individual `user_delete` entries for each deleted user with full details
+  - All logs include actor information and are marked as bulk operations
 
 ---
 
@@ -503,6 +512,7 @@ Content-Type: application/json
 - Profile is created with specified diet and allergens
 - Useful for importing delegate lists
 - Creates audit log entry
+- Audit Log: Creates `create_data_only_user` entry with user details (email, name, diet, allergens, NFC UUID) and actor information
 
 ---
 
@@ -617,7 +627,11 @@ Content-Type: application/json
 - Each user creation result is returned separately
 - All created users are data-only (no passwords)
 - NFC links created automatically for each user
-- Audit logs created for each successful creation
+- Audit Logs:
+  - Creates one for each successful user creation
+  - Creates one `bulk_create_data_only_users` entry with list of all created users and count
+  - Individual `create_data_only_user` entries are created during each user creation
+  - All logs include actor information and full user details
 
 ---
 

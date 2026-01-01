@@ -69,6 +69,7 @@ Content-Type: application/json
 - Cookie is secure in production (HTTPS only)
 - IP address is logged for rate limiting and audit purposes
 - Failed login attempts are rate-limited per IP address
+- **Audit Log**: Creates `user_login` entry with user's name, email, role, and IP address
 
 ### Implementation Details
 
@@ -139,6 +140,7 @@ Content-Type: application/json
 - User cannot login until approved by an admin
 - Default role is "user"
 - Email must be unique across all users
+- **Audit Log**: Creates `user_register` entry with email, name, approval status, IP address, and user agent
 
 ### Password Requirements
 
@@ -186,6 +188,7 @@ Cookie: session_token=<token>
 - Clears the session cookie from the browser
 - Safe to call even if session is already invalid
 - Does not require valid session to execute (no 401 errors)
+- **Audit Log**: Creates `user_logout` entry with user's name, email, IP address, and user agent
 
 ---
 

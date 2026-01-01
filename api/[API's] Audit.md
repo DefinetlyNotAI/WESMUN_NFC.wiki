@@ -32,8 +32,21 @@ Allowed Roles: Emergency Admin only (other roles do not have `canViewAuditLogs` 
   "logs": [
     {
       "id": 12345,
-      "action": "user_approved",
-      "details": { "status": "approved" },
+      "action": "profile_update_admin",
+      "details": {
+        "old_values": {
+          "attendance": false,
+          "bags_checked": false
+        },
+        "new_values": {
+          "attendance": true,
+          "bags_checked": true
+        },
+        "actor_name": "Admin User",
+        "actor_email": "admin@wesmun.com",
+        "target_name": "John Doe",
+        "target_email": "john@example.com"
+      },
       "ip_address": "192.168.1.100",
       "user_agent": "Mozilla/5.0...",
       "created_at": "2024-01-20T14:30:00Z",
@@ -90,7 +103,10 @@ Required: Emergency Admin only
 ### Notes
 
 - Extremely restricted operation - Emergency Admin only
-- Use with caution - removes audit trail
+- Deletion is logged 
+  - Creates an `audit_log_delete` entry with details of the deleted log (tamper-evident)
+  - The deletion log includes: deleted log ID, action type, actor name, target name, and timestamp
+  - Use with caution - removes audit trail but action is recorded
 
 ---
 
@@ -129,25 +145,77 @@ Required: Emergency Admin only
 
 - Only numeric IDs are processed
 - Non-existent IDs are silently skipped
-- Use with extreme caution
+- All deletions are logged 
+  - Creates an `audit_log_bulk_delete` entry with full details of all deleted logs (tamper-evident)
+  - The deletion log includes: count, list of deleted log IDs, and details of each deleted log
+  - Use with extreme caution
 
 ---
 
 ## Action Types
 
-The system tracks these action types:
+The system tracks these action types with **comprehensive details** including actor/target information and old/new values:
 
-- `login` - User logged in
-- `logout` - User logged out
-- `user_approved` - Admin approved pending user
-- `user_rejected` - Admin rejected pending user
-- `user_delete` - User account deleted
-- `role_update` - User role changed
-- `profile_update` - Profile updated via NFC scan
-- `profile_update_admin` - Admin updated user profile
-- `profile_update_admin_bulk` - Bulk profile update
-- `nfc_scan` - NFC link scanned
-- `nfc_link_create` - NFC link created
+### Authentication & Session Management
+- `user_login` - User logged in (includes name, email, role, IP)
+- `emergency_admin_login` - Emergency admin logged in (includes name, email, role, IP)
+- `user_logout` - User logged out (includes name, email, IP, user agent)
+- `user_register` - New user registered (includes email, name, approval status, IP)
+
+### User Management
+- `user_approved` - Admin approved pending user (includes actor/target names, emails)
+- `user_rejected` - Admin rejected pending user (includes actor/target names, emails)
+- `user_delete` - User account deleted (includes deleted user's name, email, role, actor details)
+- `user_bulk_delete` - Bulk user deletion (includes list of all deleted users with details, count, actor)
+- `create_data_only_user` - Data-only user created (includes user details, diet, allergens, NFC UUID, actor)
+- `bulk_create_data_only_users` - Bulk data-only users created (includes list of created users, count, actor)
+
+### Role & Permission Changes
+- `role_update` - User role changed (includes **old role**, **new role**, actor/target names, emails)
+
+### Profile Updates
+- `profile_update` - Profile updated via NFC scan (includes **old values**, **new values**, UUID, actor/target details)
+- `profile_update_admin` - Admin updated user profile (includes **old values**, **new values**, actor/target details)
+- `profile_update_admin_bulk` - Bulk profile update (includes changes, actor details)
+- `profile_create` - Profile created (includes initial values)
+
+### NFC Operations
+- `nfc_scan` - NFC link scanned (includes scanner, scanned user, UUID, IP)
+- `nfc_link_create` - NFC link created (includes UUID, actor, target user details)
+
+### Audit Log Management (Tamper-Evident)
+- `audit_log_delete` - Single audit log deleted (includes deleted log details: ID, action, actor, target, timestamp)
+- `audit_log_bulk_delete` - Multiple audit logs deleted (includes list of deleted logs with details, count)
+
+---
+
+## Enhanced Logging Details
+
+**All changing actions now include:**
+
+- **Actor Information**: Full name, email, and ID of person performing the action
+- **Target Information**: Full name, email, and ID of affected user (where applicable)
+- **Old Values**: Data before the change (for update operations)
+- **New Values**: Data after the change (for update operations)
+- **Metadata**: IP address, user agent, timestamp
+- **Context**: Additional relevant information (e.g., UUID for NFC operations, count for bulk operations)
+
+**Example of detailed log entry:**
+```json
+{
+  "action": "role_update",
+  "details": {
+    "old_role": "user",
+    "new_role": "security",
+    "actor_name": "Admin User",
+    "actor_email": "admin@wesmun.com",
+    "target_name": "John Smith",
+    "target_email": "john@wesmun.com"
+  },
+  "ip_address": "192.168.1.100",
+  "created_at": "2026-01-01T10:00:00Z"
+}
+```
 
 ---
 

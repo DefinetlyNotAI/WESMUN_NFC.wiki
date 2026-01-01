@@ -5,6 +5,7 @@
 Our system implements a **defense-in-depth** approach to authentication:
 
 ### 1. User Registration & Approval
+
 - **Two-Step Process**: Registration followed by admin approval
 - **Pending Status**: New users cannot access system until approved
 - **Admin Review**: Admins manually verify each registration
@@ -15,6 +16,7 @@ Our system implements a **defense-in-depth** approach to authentication:
 **POST** `/api/auth/register`
 
 Request body:
+
 ```json
 {
   "email": "user@example.com",
@@ -51,6 +53,7 @@ Status: "approved"  // can now login
 ### 2. Email Domain Restrictions
 
 **For Elevated Roles** (security, overseer, admin):
+
 - ✅ **@wesmun.com emails only** can have elevated roles
 - ✅ Validation at API level before role changes
 - ✅ Database constraint prevents bypassing
@@ -66,6 +69,7 @@ if (!email.endsWith('@wesmun.com') && newRole !== 'user') {
 ### 3. Login Process
 
 **Security Measures:**
+
 - ✅ Rate limiting on login attempts (IP-based)
 - ✅ Secure password verification
 - ✅ Approval status check before session creation
@@ -73,6 +77,7 @@ if (!email.endsWith('@wesmun.com') && newRole !== 'user') {
 - ✅ IP address and user agent capture
 
 **Login Flow:**
+
 ```
 User Submits Credentials
     ↓
@@ -102,6 +107,7 @@ Success Response
 ## Session Management
 
 ### Session Token Generation
+
 ```typescript
 // Cryptographically secure random token
 const token = crypto.randomBytes(32).toString('hex');
@@ -121,6 +127,7 @@ export const sessionCookieOptions = {
 ```
 
 **Security Benefits:**
+
 - ✅ **httpOnly**: Prevents XSS attacks from stealing tokens
 - ✅ **secure**: Ensures transmission only over HTTPS
 - ✅ **sameSite**: Protects against CSRF attacks
@@ -146,6 +153,7 @@ CREATE INDEX idx_sessions_expiry ON sessions(expires_at);
 ```
 
 **Security Features:**
+
 - ✅ Tokens stored in database (server-side)
 - ✅ Automatic cascade delete when user deleted
 - ✅ Indexed for fast lookups
@@ -172,6 +180,7 @@ if (!user) {
 ### Session Cleanup
 
 Expired sessions are automatically cleaned:
+
 - On user logout (immediate deletion)
 - On user deletion (cascade delete)
 - Periodic cleanup job (recommended)
@@ -183,17 +192,20 @@ Expired sessions are automatically cleaned:
 ### Password Requirements
 
 **Minimum Requirements:**
+
 - ✅ At least 8 characters
 - ✅ No maximum length (within reason)
 - ✅ All character types allowed
 
 **Recommended:**
+
 - 12+ characters
 - Mix of uppercase, lowercase, numbers, symbols
 
 ### Password Storage
 
 **What We Store:**
+
 ```sql
 CREATE TABLE users (
   id UUID PRIMARY KEY,
@@ -204,6 +216,7 @@ CREATE TABLE users (
 ```
 
 **What We NEVER Store:**
+
 - ❌ Plaintext passwords
 - ❌ Reversibly encrypted passwords
 - ❌ Weak hashes (MD5, SHA1)
@@ -296,6 +309,7 @@ if (targetUserId === user.id && action === 'delete') {
 ### Role Assignment Rules
 
 **Restrictions:**
+
 1. ✅ Only admins can assign roles
 2. ✅ Only @wesmun.com emails can have elevated roles
 3. ✅ Cannot assign role to self
@@ -354,6 +368,7 @@ await query(
 ```
 
 **All queries use pg parameterization:**
+
 - Automatic escaping
 - Type coercion
 - Prepared statements
@@ -422,6 +437,7 @@ return { error: 'Password incorrect for user@example.com' };
 ```
 
 **Environment-specific:**
+
 - **Production**: Generic error messages
 - **Development**: Detailed stack traces
 

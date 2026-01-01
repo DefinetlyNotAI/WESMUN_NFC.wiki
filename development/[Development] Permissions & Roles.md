@@ -15,16 +15,6 @@ The system has four distinct user roles, each with specific permissions and capa
 **Role Name:** `user`  
 **Description:** Regular conference attendee/delegate
 
-**Permissions:**
-
-- ❌ Cannot view own profile
-- ❌ Cannot update own profile
-- ❌ Cannot view other users
-- ❌ Cannot update any fields
-- ❌ Cannot manage users
-- ❌ Cannot view audit logs
-- ❌ Cannot approve users
-
 > Purely data-only
 
 **Use Cases:**
@@ -47,18 +37,6 @@ The system has four distinct user roles, each with specific permissions and capa
 **Role Name:** `security`  
 **Description:** Security personnel with scanning and check-in privileges
 
-**Permissions:**
-
-- ✅ Can view all users
-- ✅ Can update bags_checked field
-- ✅ Can update attendance field
-- ✅ Can update food received field
-- ❌ Cannot update diet
-- ❌ Cannot update allergens
-- ❌ Cannot manage users (delete/modify roles)
-- ❌ Cannot view audit logs
-- ❌ Cannot approve users
-
 **Use Cases:**
 
 - Security checkpoint staff
@@ -69,15 +47,17 @@ The system has four distinct user roles, each with specific permissions and capa
 **Typical Workflow:**
 
 1. Scan delegate's NFC tag at entrance
-2. Mark bags_checked if bags inspected
-3. Mark attendance to confirm check-in
-4. View delegate information for verification
+2. Mark bags_checked if bags inspected (cannot undo)
+3. Mark attendance to confirm check-in (cannot undo)
+4. Mark received_food when distributing food (cannot undo)
+5. View delegate information for verification
 
 **Notes:**
 
 - Cannot modify dietary or allergen information
 - Cannot create or delete users
 - Limited to operational fields only
+- Can only mark fields as true, not false (security measure to prevent accidental data removal)
 - Ideal for front-line staff
 
 ---
@@ -86,17 +66,6 @@ The system has four distinct user roles, each with specific permissions and capa
 
 **Role Name:** `overseer`  
 **Description:** Observer role with read-only access to user data
-
-**Permissions:**
-
-- ✅ Can view all users
-- ✅ Can READ-ONLY bags_checked status
-- ✅ Can READ-ONLY attendance status
-- ✅ Can READ-ONLY diet status
-- ✅ Can READ-ONLY allergens status
-- ❌ Cannot manage users
-- ❌ Cannot view audit logs
-- ❌ Cannot approve users
 
 **Use Cases:**
 
@@ -123,19 +92,6 @@ The system has four distinct user roles, each with specific permissions and capa
 
 **Role Name:** `admin`  
 **Description:** System administrator with full access
-
-**Permissions:**
-
-- ✅ Can view own profile
-- ✅ Can update own profile
-- ✅ Can view all users
-- ✅ Can update bags_checked field
-- ✅ Can update attendance field
-- ✅ Can update diet field
-- ✅ Can update allergens field
-- ✅ Can manage users (create, update, delete)
-- ❌ Cannot view audit logs
-- ✅ Can approve users
 
 **Use Cases:**
 
@@ -171,13 +127,6 @@ The system has four distinct user roles, each with specific permissions and capa
 - Email matches `EMERGENCY_ADMIN_USERNAME` environment variable
 - OR name is "Emergency Admin"
 
-**Additional Permissions:**
-
-- ✅ All admin permissions
-- ✅ Can view audit logs
-- ✅ Can delete audit logs
-- ✅ Can bulk delete audit logs
-
 **Use Cases:**
 
 - Emergency system access
@@ -202,7 +151,10 @@ This is all set in the `permissions.ts` file and controls role-permissions.
 
 ### bags_checked
 
-**Permission:** `canUpdateBagsChecked`
+**Permissions:**
+
+- `canSetBagsChecked` - Required to set bags_checked to true (mark as checked)
+- `canUnsetBagsChecked` - Required to set bags_checked to false (unmark)
 
 **Use Case:** Mark when bags have been checked at security checkpoint
 
@@ -211,24 +163,36 @@ This is all set in the `permissions.ts` file and controls role-permissions.
 - `false` - Bags not checked (default)
 - `true` - Bags checked and cleared
 
+**Security Note:** Security role can only mark bags as checked (set to true), not unmark (set to false). This prevents
+accidental removal of bag check records.
+
 ---
 
 ### attendance
 
-**Permission:** `canUpdateAttendance`
+**Permissions:**
 
-**Use Case:** Mark when user has checked in to the event
+- `canSetAttendance` - Required to set attendance to true (check-in)
+- `canUnsetAttendance` - Required to set attendance to false (check-out)
+
+**Use Case:** Mark when user has checked in/out of the event
 
 **Typical Values:**
 
 - `false` - Not checked in (default)
 - `true` - Checked in and present
 
+**Security Note:** Security role can only check-in users (set to true), not check-out (set to false). This prevents
+accidental or unauthorized removal of attendance records.
+
 ---
 
 ### received_food
 
-**Permission:** `canUpdateDiet` (shared with diet)
+**Permissions:**
+
+- `canSetFoodReceived` - Required to set received_food to true (mark as received)
+- `canUnsetFoodReceived` - Required to set received_food to false (unmark)
 
 **Use Case:** Track food distribution
 
@@ -237,7 +201,8 @@ This is all set in the `permissions.ts` file and controls role-permissions.
 - `false` - Food not received (default)
 - `true` - Food received
 
-**Note:** Grouped with diet permission for administrative control
+**Security Note:** Security role can only mark food as received (set to true), not unmark (set to false). This prevents
+accidental removal of food distribution records.
 
 ---
 
@@ -281,7 +246,8 @@ This is all set in the `permissions.ts` file and controls role-permissions.
 function hasPermission(
     role: UserRole,
     permission: keyof typeof PERMISSIONS.admin
-): boolean {}
+): boolean {
+}
 ```
 
 **Usage:**
@@ -297,9 +263,13 @@ if (hasPermission(user.role, "canManageUsers")) {
 * `canViewOwnProfile`: User can view their own profile details (e.g., on /users/me) and related API reads.
 * `canUpdateOwnProfile`: User can update their own profile fields (non-admin self-service edits only).
 * `canViewAllUsers`: Can view the full users list and read other users' profiles (e.g., Users page, GET /api/users).
-* `canUpdateBagsChecked`: Can update the "bags_checked" field for users (bag check/scan operations in Security flow).
-* `canUpdateAttendance`: Can update attendance status for users (check-in/out scanning or manual updates).
-* `canUpdateDiet`: Can modify user diet information (e.g., dietary preferences [Vegan status, Food received?] or needs data field).
+* `canSetBagsChecked`: Can mark bags as checked (set bags_checked to true).
+* `canUnsetBagsChecked`: Can unmark bags as checked (set bags_checked to false).
+* `canSetAttendance`: Can mark attendance as true (check-in scanning or manual check-in).
+* `canUnsetAttendance`: Can mark attendance as false (check-out or undo check-in).
+* `canSetFoodReceived`: Can mark food as received (set received_food to true).
+* `canUnsetFoodReceived`: Can unmark food as received (set received_food to false).
+* `canUpdateDiet`: Can modify user diet information (e.g., dietary preferences or needs data field).
 * `canUpdateAllergens`: Can modify user allergen information (medical/safety data field).
 * `canManageUsers`: Full user management actions (create, update, delete, bulk ops, role changes where allowed).
 * `canViewAuditLogs`: Can read audit logs (Audit Logs page and /api/audit endpoints).
@@ -312,25 +282,84 @@ if (hasPermission(user.role, "canManageUsers")) {
 ```typescript
 function canUpdateField(
     role: UserRole,
-    field: "bags_checked" | "attendance" | "received_food" | "diet" | "allergens"
-): boolean {}
+    field: "diet" | "allergens"
+): boolean {
+}
 ```
 
 **Usage:**
 
 ```typescript
-if (canUpdateField(user.role, "bags_checked")) {
-    // User can update bags_checked field
+if (canUpdateField(user.role, "diet")) {
+    // User can update diet field
 }
 ```
 
 **Field to Permission Mapping:**
 
-- `bags_checked` → `canUpdateBagsChecked`
-- `attendance` → `canUpdateAttendance`
-- `received_food` → `canUpdateDiet`
 - `diet` → `canUpdateDiet`
 - `allergens` → `canUpdateAllergens`
+
+**Note:** For attendance, bags_checked, and received_food fields, use their specific value-based functions:
+`canUpdateAttendance()`, `canUpdateBagsChecked()`, and `canUpdateFoodReceived()`.
+
+---
+
+### canUpdateBagsChecked Function
+
+```typescript
+function canUpdateBagsChecked(
+    role: UserRole,
+    value: boolean
+): boolean {
+}
+```
+
+**Usage:**
+
+```typescript
+if (canUpdateBagsChecked(user.role, true)) {
+    // User can mark bags as checked (set to true)
+}
+
+if (canUpdateBagsChecked(user.role, false)) {
+    // User can unmark bags (set to false)
+}
+```
+
+**Permission Mapping:**
+
+- `value: true` → `canSetBagsChecked`
+- `value: false` → `canUnsetBagsChecked`
+
+---
+
+### canUpdateAttendance Function
+
+```typescript
+function canUpdateAttendance(
+    role: UserRole,
+    value: boolean
+): boolean {
+}
+```
+
+**Usage:**
+
+```typescript
+if (canUpdateAttendance(user.role, true)) {
+    // User can check-in (set attendance to true)
+}
+
+if (canUpdateAttendance(user.role, false)) {
+    // User can check-out (set attendance to false)
+}
+```
+
+**Permission Mapping:**
+
+- `value: true` → `canSetAttendance`
+- `value: false` → `canUnsetAttendance`
 
 ---
 
@@ -383,9 +412,12 @@ if (canUpdateField(user.role, "bags_checked")) {
 
 **Field-specific permissions for PATCH /api/nfc/[uuid]/update:**
 
-- `bags_checked`: canUpdateBagsChecked
-- `attendance`: canUpdateAttendance
-- `received_food`: canUpdateDiet
+- `bags_checked: true`: canSetBagsChecked
+- `bags_checked: false`: canUnsetBagsChecked
+- `attendance: true`: canSetAttendance
+- `attendance: false`: canUnsetAttendance
+- `received_food: true`: canSetFoodReceived
+- `received_food: false`: canUnsetFoodReceived
 - `diet`: canUpdateDiet
 - `allergens`: canUpdateAllergens
 

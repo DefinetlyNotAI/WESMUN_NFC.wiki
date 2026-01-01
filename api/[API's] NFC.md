@@ -125,8 +125,9 @@ No response body if user is not authenticated (security feature).
 
 1. **Scan Count:** Increments `scan_count` by 1
 2. **Last Scanned:** Updates `last_scanned_at` to current timestamp
-3. **Audit Log:** Creates audit log entry with action "nfc_scan"
+3. **Audit Log:** Creates `nfc_scan` audit log entry with scanner and scanned user details
 4. **IP/User Agent:** Records IP address and user agent in audit log
+5. **Actor/Target Tracking:** Logs both scanner's and scanned user's names and emails
 
 ### Notes
 
@@ -183,21 +184,26 @@ Content-Type: application/json
 
 ### Field Permissions
 
-| Field         | Security | Overseer | Admin |
-|---------------|----------|----------|-------|
-| bags_checked  | ✅        | ❌        | ✅     |
-| attendance    | ✅        | ❌        | ✅     |
-| received_food | ❌        | ❌        | ✅     |
-| diet          | ❌        | ❌        | ✅     |
-| allergens     | ❌        | ❌        | ✅     |
+| Field             | Security | Overseer | Admin |
+|-------------------|----------|----------|-------|
+| bags_checked      | ✅        | ❌        | ✅     |
+| attendance: true  | ✅        | ❌        | ✅     |
+| attendance: false | ❌        | ❌        | ✅     |
+| received_food     | ✅        | ❌        | ✅     |
+| diet              | ✅        | ❌        | ✅     |
+| allergens         | ❌        | ❌        | ✅     |
 
 **Permission Mapping:**
 
 - `bags_checked` → `canUpdateBagsChecked`
-- `attendance` → `canUpdateAttendance`
+- `attendance: true` → `canSetAttendance` (check-in)
+- `attendance: false` → `canUnsetAttendance` (check-out)
 - `received_food` → `canUpdateDiet`
 - `diet` → `canUpdateDiet`
 - `allergens` → `canUpdateAllergens`
+
+**Note:** Security role can only check-in users (set attendance to true), not check-out. This prevents accidental
+removal of attendance records.
 
 ### Response
 
@@ -247,7 +253,37 @@ Content-Type: application/json
 
 ```json
 {
-  "error": "Forbidden: Cannot update bags_checked"
+  "error": "Forbidden: Cannot set (mark as checked) bags_checked"
+}
+```
+
+```json
+{
+  "error": "Forbidden: Cannot unset (unmark) bags_checked"
+}
+```
+
+```json
+{
+  "error": "Forbidden: Cannot set (check-in) attendance"
+}
+```
+
+```json
+{
+  "error": "Forbidden: Cannot unset (check-out) attendance"
+}
+```
+
+```json
+{
+  "error": "Forbidden: Cannot set (mark as received) received_food"
+}
+```
+
+```json
+{
+  "error": "Forbidden: Cannot unset (unmark) received_food"
 }
 ```
 
@@ -263,8 +299,10 @@ Content-Type: application/json
 
 1. **Profile Update:** Updates specified fields in profiles table
 2. **Updated Timestamp:** Sets `updated_at` to current time
-3. **Audit Log:** Creates entry with action "profile_update"
-4. **Audit Details:** Includes all updated fields and UUID
+3. **Audit Log:** Creates `profile_update` entry with comprehensive details
+4. **Old/New Values:** Logs both old and new values for all changed fields
+5. **Actor/Target Details:** Includes names and emails of both actor and target user
+6. **Metadata:** Records UUID, IP address, and user agent
 
 ### Notes
 
@@ -361,8 +399,9 @@ Content-Type: application/json
 
 1. **NFC Link Creation:** Inserts new record in nfc_links table
 2. **UUID Generation:** Generates cryptographically secure random UUID
-3. **Audit Log:** Creates entry with action "nfc_link_create"
+3. **Audit Log:** Creates `nfc_link_create` entry with UUID, actor, and target user details
 4. **Initial Values:** Sets scan_count to 0, last_scanned_at to null
+5. **Actor/Target Tracking:** Logs creator's name/email and target user's name/email
 
 ### Notes
 
