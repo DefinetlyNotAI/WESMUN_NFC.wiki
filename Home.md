@@ -240,8 +240,16 @@ EMERGENCY_ADMIN_USERNAME=admin@wesmun.com
 ### Database Setup
 
 ```bash
-python scripts/setupSQL.py
+# Initialize/migrate database
+npm run db:setup
+# or
+node scripts/syncDB.js --setup
+
+# Verify database health
+npm run db:check
 ```
+
+For more information, see [Scripts Documentation](scripts/%5BScripts%5D%20Basics.md).
 
 ---
 

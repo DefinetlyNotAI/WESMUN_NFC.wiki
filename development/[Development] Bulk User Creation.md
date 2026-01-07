@@ -52,8 +52,8 @@ participant@company.com, Bob Participant
 1. **Email must be valid format**
 2. **Name must be at least 2 characters**
 3. **Email must NOT be @wesmun.com domain**
-   - Wesmun emails rejected with clear error
-   - Error: "wesmun.com emails not allowed for regular users. Use the Team Members tab instead."
+    - Wesmun emails rejected with clear error
+    - Error: "wesmun.com emails not allowed for regular users. Use the Team Members tab instead."
 
 ### Created User Properties
 
@@ -134,8 +134,8 @@ admin@wesmun.com, System Admin, AdminPass789
 1. **Email must be valid format**
 2. **Name must be at least 2 characters**
 3. **Email MUST be @wesmun.com domain**
-   - Non-wesmun emails rejected
-   - Error: "Only wesmun.com emails allowed for team members"
+    - Non-wesmun emails rejected
+    - Error: "Only wesmun.com emails allowed for team members"
 4. **Password must be at least 6 characters**
 
 ### Created User Properties
@@ -173,6 +173,7 @@ admin@wesmun.com, System Admin, AdminPass789
   ]
 }
 ```
+
 // Note: No nfcUuid field
 
 ---
@@ -314,6 +315,7 @@ The UI shows different information based on user type:
   "actor_email": "admin@wesmun.com"
 }
 ```
+
 // Note: No nfcUuid, no password
 
 ---
@@ -463,12 +465,14 @@ users.forEach((u, idx) => {
 **Endpoint:** `DELETE /api/users/[userId]`
 
 **Allowed:**
+
 - ✅ All user types (regular users and team members)
 - ✅ All roles (user, security, overseer, admin)
 - ✅ Wesmun.com email accounts
 - ✅ Non-wesmun email accounts
 
 **Restrictions:**
+
 - ❌ Cannot delete self
 - ❌ Cannot delete Emergency Admin account
 
@@ -479,9 +483,11 @@ users.forEach((u, idx) => {
 **Endpoint:** `POST /api/users/bulk-delete`
 
 **Allowed:**
+
 - ✅ Regular 'user' role accounts with non-wesmun emails only
 
 **Protected (Automatically Skipped):**
+
 - ❌ Admin role accounts
 - ❌ Security role accounts
 - ❌ Overseer role accounts
@@ -492,6 +498,7 @@ users.forEach((u, idx) => {
 **Use Case:** Mass cleanup of regular attendee/delegate accounts
 
 **Important Notes:**
+
 - Bulk deletion is designed for regular attendees only
 - To delete wesmun.com members, use the singular delete button for each user
 - Protected accounts are reported in the `forbidden` array in response

@@ -180,10 +180,10 @@ Content-Type: application/json
 - Creates audit log entry for all changes
 - Cannot update own account (must use different endpoint)
 - All fields are optional - only provided fields are updated
-- **Audit Logs**: 
-  - `role_update` - Includes old role, new role, actor/target names and emails
-  - `profile_update_admin` - Includes old values, new values, actor/target names and emails
-  - IP address and user agent are logged for all changes
+- **Audit Logs**:
+    - `role_update` - Includes old role, new role, actor/target names and emails
+    - `profile_update_admin` - Includes old values, new values, actor/target names and emails
+    - IP address and user agent are logged for all changes
 
 ---
 
@@ -450,10 +450,10 @@ Content-Type: application/json
 - Creates individual audit log entries for each deletion
 - Partial success is possible (some deleted, some forbidden)
 - **Only regular 'user' role accounts with non-wesmun emails are deleted**
-- Audit Logs: 
-  - Creates one `user_bulk_delete` entry with list of all deleted users (names, emails, roles, IDs) and count
-  - Creates individual `user_delete` entries for each deleted user with full details
-  - All logs include actor information and are marked as bulk operations
+- Audit Logs:
+    - Creates one `user_bulk_delete` entry with list of all deleted users (names, emails, roles, IDs) and count
+    - Creates individual `user_delete` entries for each deleted user with full details
+    - All logs include actor information and are marked as bulk operations
 
 ---
 
@@ -532,7 +532,8 @@ Content-Type: application/json
 - Profile is created with specified diet and allergens
 - Useful for importing delegate lists
 - Creates audit log entry
-- Audit Log: Creates `create_data_only_user` entry with user details (email, name, diet, allergens, NFC UUID) and actor information
+- Audit Log: Creates `create_data_only_user` entry with user details (email, name, diet, allergens, NFC UUID) and actor
+  information
 
 ---
 
@@ -648,10 +649,10 @@ Content-Type: application/json
 - All created users are data-only (no passwords)
 - NFC links created automatically for each user
 - Audit Logs:
-  - Creates one for each successful user creation
-  - Creates one `bulk_create_data_only_users` entry with list of all created users and count
-  - Individual `create_data_only_user` entries are created during each user creation
-  - All logs include actor information and full user details
+    - Creates one for each successful user creation
+    - Creates one `bulk_create_data_only_users` entry with list of all created users and count
+    - Individual `create_data_only_user` entries are created during each user creation
+    - All logs include actor information and full user details
 
 ---
 
@@ -793,9 +794,9 @@ Content-Type: application/json
 - Individual failures don't prevent other users from being created
 - Each successful creation generates an audit log entry
 - Audit Logs:
-  - Creates `create_wesmun_user` entry for each user with full details
-  - Includes actor information (admin who created them)
-  - Does NOT include password in audit logs (security)
+    - Creates `create_wesmun_user` entry for each user with full details
+    - Includes actor information (admin who created them)
+    - Does NOT include password in audit logs (security)
 
 ---
 

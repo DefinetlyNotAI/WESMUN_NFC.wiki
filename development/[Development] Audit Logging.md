@@ -6,7 +6,8 @@ This document provides a comprehensive overview of the audit logging system in W
 
 ## Overview
 
-The WESMUN NFC system implements **comprehensive audit logging** for all changing actions. Every modification, creation, deletion, and sensitive operation is logged with detailed metadata including:
+The WESMUN NFC system implements **comprehensive audit logging** for all changing actions. Every modification, creation,
+deletion, and sensitive operation is logged with detailed metadata including:
 
 - **Actor Information** - Who performed the action (name, email, ID)
 - **Target Information** - Who was affected (name, email, ID)
@@ -20,7 +21,9 @@ The WESMUN NFC system implements **comprehensive audit logging** for all changin
 ## Design Principles
 
 ### 1. Comprehensive Coverage
+
 **Every changing action is logged** - no exceptions. This includes:
+
 - User management (create, update, delete)
 - Profile modifications
 - Role changes
@@ -29,7 +32,9 @@ The WESMUN NFC system implements **comprehensive audit logging** for all changin
 - Even audit log deletions (tamper-evident)
 
 ### 2. Detailed Metadata
+
 Each log entry captures:
+
 - **Who** - Full actor details (not just ID)
 - **What** - Both old and new values for updates
 - **When** - Precise timestamp
@@ -38,9 +43,11 @@ Each log entry captures:
 - **On Whom** - Full target user details
 
 ### 3. Tamper Evidence
+
 Deletion of audit logs is itself logged, creating a tamper-evident system where attempts to hide actions are recorded.
 
 ### 4. Human Readable
+
 Logs include names and emails, not just IDs, making them immediately understandable without cross-referencing.
 
 ---
@@ -57,6 +64,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 | `user_register`         | New user registers      | Email, name, approval status, IP |
 
 **Example:**
+
 ```json
 {
   "action": "user_login",
@@ -87,6 +95,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 | `bulk_create_data_only_users` | Multiple data-only users created | List of created users, count, actor             |
 
 **Example - User Deletion:**
+
 ```json
 {
   "action": "user_delete",
@@ -109,6 +118,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 ```
 
 **Example - Bulk Deletion:**
+
 ```json
 {
   "action": "user_bulk_delete",
@@ -137,6 +147,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 | `role_update` | User role changed | **Old role**, **new role**, actor/target details |
 
 **Example:**
+
 ```json
 {
   "action": "role_update",
@@ -167,6 +178,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 | `profile_create`            | Profile created              | Initial values                                             |
 
 **Example - Profile Update:**
+
 ```json
 {
   "action": "profile_update_admin",
@@ -203,6 +215,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 | `nfc_link_create` | NFC link created | UUID, actor, target user details |
 
 **Example - NFC Scan:**
+
 ```json
 {
   "action": "nfc_scan",
@@ -227,6 +240,7 @@ Logs include names and emails, not just IDs, making them immediately understanda
 | `audit_log_bulk_delete` | Multiple audit logs deleted | List of deleted logs, count                               |
 
 **Example:**
+
 ```json
 {
   "action": "audit_log_delete",
@@ -293,6 +307,7 @@ CREATE TABLE audit_logs (
 ### Common Queries
 
 **1. Find all actions by a specific user:**
+
 ```sql
 SELECT * FROM audit_logs 
 WHERE actor_name = 'John Doe' 
@@ -300,6 +315,7 @@ ORDER BY created_at DESC;
 ```
 
 **2. Find all changes to a specific user:**
+
 ```sql
 SELECT * FROM audit_logs 
 WHERE target_user_name = 'Jane Delegate' 
@@ -307,6 +323,7 @@ ORDER BY created_at DESC;
 ```
 
 **3. Find all profile updates:**
+
 ```sql
 SELECT * FROM audit_logs 
 WHERE action IN ('profile_update', 'profile_update_admin') 
@@ -314,6 +331,7 @@ ORDER BY created_at DESC;
 ```
 
 **4. Find all role changes:**
+
 ```sql
 SELECT 
   actor_name,
@@ -327,6 +345,7 @@ ORDER BY created_at DESC;
 ```
 
 **5. Find all deletions:**
+
 ```sql
 SELECT * FROM audit_logs 
 WHERE action LIKE '%delete%' 
@@ -334,6 +353,7 @@ ORDER BY created_at DESC;
 ```
 
 **6. Audit log tampering attempts:**
+
 ```sql
 SELECT * FROM audit_logs 
 WHERE action IN ('audit_log_delete', 'audit_log_bulk_delete') 
@@ -345,21 +365,27 @@ ORDER BY created_at DESC;
 ## Security Features
 
 ### 1. Tamper Evidence
+
 Deletion of audit logs is logged, creating an immutable trail of who tried to hide what.
 
 ### 2. Comprehensive Tracking
+
 All changing actions logged - no gaps in the audit trail.
 
 ### 3. Old Value Preservation
+
 Before-and-after snapshots allow reconstruction of any change.
 
 ### 4. Actor Attribution
+
 Clear record of who performed each action, cannot be denied.
 
 ### 5. IP Tracking
+
 Source IP addresses help identify suspicious patterns or compromised accounts.
 
 ### 6. Cached Names
+
 Names and emails cached in audit log, remain visible even if user is deleted.
 
 ---
@@ -367,6 +393,7 @@ Names and emails cached in audit log, remain visible even if user is deleted.
 ## Compliance & Best Practices
 
 ### For Compliance
+
 - **Data Retention**: Define retention policies for audit logs
 - **Regular Review**: Periodically review logs for suspicious activity
 - **Access Control**: Limit who can view/delete audit logs (Emergency Admin only)
@@ -374,12 +401,14 @@ Names and emails cached in audit log, remain visible even if user is deleted.
 - **Monitoring**: Set up alerts for sensitive actions (role changes, deletions, etc.)
 
 ### For Operations
+
 - **Investigation**: Use audit logs to investigate incidents
 - **Accountability**: Clear attribution for all actions
 - **Forensics**: Reconstruct timeline of events
 - **Training**: Review logs to identify process improvements
 
 ### For Security
+
 - **Anomaly Detection**: Look for unusual patterns (bulk deletions, off-hours access)
 - **Insider Threat**: Monitor privileged user actions
 - **Compliance Audits**: Provide evidence of proper controls
@@ -392,6 +421,7 @@ Names and emails cached in audit log, remain visible even if user is deleted.
 See **[[API's] Audit](../api/%5BAPI's%5D%20Audit.md)** for API endpoints to query and manage audit logs.
 
 **Quick Reference:**
+
 - `GET /api/audit` - Retrieve audit logs with filtering
 - `DELETE /api/audit/[id]` - Delete single log (logged!)
 - `DELETE /api/audit/bulk-delete` - Delete multiple logs (logged!)
@@ -401,16 +431,19 @@ See **[[API's] Audit](../api/%5BAPI's%5D%20Audit.md)** for API endpoints to quer
 ## Limitations & Considerations
 
 ### What's NOT Logged
+
 - **Read operations** - Viewing data (except NFC scans)
 - **Failed attempts** - Login failures (tracked separately via rate limiting)
 - **System operations** - Automated background tasks
 
 ### Performance
+
 - Audit logging is non-blocking - failures don't prevent operations
 - Async where possible to minimize latency
 - Indexed on key fields (actor_id, target_user_id, action, created_at)
 
 ### Privacy
+
 - IP addresses are PII - handle according to privacy policy
 - User agents may reveal device information
 
@@ -419,6 +452,7 @@ See **[[API's] Audit](../api/%5BAPI's%5D%20Audit.md)** for API endpoints to quer
 ## Changelog
 
 **2026-01-01** - Enhanced audit logging implementation
+
 - Added old/new value tracking for all updates
 - Added actor/target name and email caching
 - Added tamper-evident logging for audit log deletions

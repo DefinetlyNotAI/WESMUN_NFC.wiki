@@ -237,47 +237,47 @@ Content-Type: application/json
 
 ```javascript
 const PendingUsersTable = () => {
-  const [users, setUsers] = useState([]);
-  
-  useEffect(() => {
-    fetch('/api/admin/pending-users', {
-      credentials: 'include',
-    })
-      .then(res => res.json())
-      .then(data => setUsers(data.users));
-  }, []);
-  
-  const handleApprove = async (userId, approved) => {
-    await fetch('/api/admin/approve-user', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({ userId, approved }),
-    });
-    // Refresh list
-  };
-  
-  return (
-    <table>
-      {users.map(user => (
-        <tr key={user.id}>
-          <td>{user.name}</td>
-          <td>{user.email}</td>
-          <td>{new Date(user.created_at).toLocaleDateString()}</td>
-          <td>
-            <button onClick={() => handleApprove(user.id, true)}>
-              Approve
-            </button>
-            <button onClick={() => handleApprove(user.id, false)}>
-              Reject
-            </button>
-          </td>
-        </tr>
-      ))}
-    </table>
-  );
+    const [users, setUsers] = useState([]);
+
+    useEffect(() => {
+        fetch('/api/admin/pending-users', {
+            credentials: 'include',
+        })
+            .then(res => res.json())
+            .then(data => setUsers(data.users));
+    }, []);
+
+    const handleApprove = async (userId, approved) => {
+        await fetch('/api/admin/approve-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify({userId, approved}),
+        });
+        // Refresh list
+    };
+
+    return (
+        <table>
+            {users.map(user => (
+                <tr key={user.id}>
+                    <td>{user.name}</td>
+                    <td>{user.email}</td>
+                    <td>{new Date(user.created_at).toLocaleDateString()}</td>
+                    <td>
+                        <button onClick={() => handleApprove(user.id, true)}>
+                            Approve
+                        </button>
+                        <button onClick={() => handleApprove(user.id, false)}>
+                            Reject
+                        </button>
+                    </td>
+                </tr>
+            ))}
+        </table>
+    );
 };
 ```
 
@@ -305,27 +305,27 @@ if (response.ok) {
 
 ```javascript
 const approveUser = async (userId) => {
-  const response = await fetch('/api/admin/approve-user', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-    body: JSON.stringify({
-      userId: userId,
-      approved: true,
-    }),
-  });
-  
-  if (response.ok) {
-    const data = await response.json();
-    console.log(data.message); // "User approved successfully"
-    return true;
-  } else {
-    const error = await response.json();
-    console.error('Approval failed:', error.error);
-    return false;
-  }
+    const response = await fetch('/api/admin/approve-user', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+            userId: userId,
+            approved: true,
+        }),
+    });
+
+    if (response.ok) {
+        const data = await response.json();
+        console.log(data.message); // "User approved successfully"
+        return true;
+    } else {
+        const error = await response.json();
+        console.error('Approval failed:', error.error);
+        return false;
+    }
 };
 ```
 
@@ -333,27 +333,27 @@ const approveUser = async (userId) => {
 
 ```javascript
 const rejectUser = async (userId) => {
-  const response = await fetch('/api/admin/approve-user', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-    body: JSON.stringify({
-      userId: userId,
-      approved: false, // false = reject
-    }),
-  });
-  
-  if (response.ok) {
-    const data = await response.json();
-    console.log(data.message); // "User rejected successfully"
-    return true;
-  } else {
-    const error = await response.json();
-    console.error('Rejection failed:', error.error);
-    return false;
-  }
+    const response = await fetch('/api/admin/approve-user', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+            userId: userId,
+            approved: false, // false = reject
+        }),
+    });
+
+    if (response.ok) {
+        const data = await response.json();
+        console.log(data.message); // "User rejected successfully"
+        return true;
+    } else {
+        const error = await response.json();
+        console.error('Rejection failed:', error.error);
+        return false;
+    }
 };
 ```
 
@@ -361,22 +361,22 @@ const rejectUser = async (userId) => {
 
 ```javascript
 const approveBulkUsers = async (userIds, approved) => {
-  const results = await Promise.all(
-    userIds.map(userId =>
-      fetch('/api/admin/approve-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ userId, approved }),
-      }).then(res => res.json())
-    )
-  );
-  
-  const successful = results.filter(r => r.success).length;
-  console.log(`Successfully processed ${successful}/${userIds.length} users`);
-  return results;
+    const results = await Promise.all(
+        userIds.map(userId =>
+            fetch('/api/admin/approve-user', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({userId, approved}),
+            }).then(res => res.json())
+        )
+    );
+
+    const successful = results.filter(r => r.success).length;
+    console.log(`Successfully processed ${successful}/${userIds.length} users`);
+    return results;
 };
 
 // Usage
@@ -411,36 +411,36 @@ await approveBulkUsers(['id1', 'id2', 'id3'], true);
 
 ```javascript
 const approveWithRetry = async (userId, approved, maxRetries = 3) => {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      const response = await fetch('/api/admin/approve-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ userId, approved }),
-      });
-      
-      if (response.ok) {
-        return await response.json();
-      }
-      
-      if (response.status === 401 || response.status === 403) {
-        // Don't retry auth errors
-        throw new Error('Authentication/Authorization failed');
-      }
-      
-      if (i === maxRetries - 1) {
-        throw new Error('Max retries reached');
-      }
-      
-      // Wait before retry
-      await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
-    } catch (error) {
-      if (i === maxRetries - 1) throw error;
+    for (let i = 0; i < maxRetries; i++) {
+        try {
+            const response = await fetch('/api/admin/approve-user', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({userId, approved}),
+            });
+
+            if (response.ok) {
+                return await response.json();
+            }
+
+            if (response.status === 401 || response.status === 403) {
+                // Don't retry auth errors
+                throw new Error('Authentication/Authorization failed');
+            }
+
+            if (i === maxRetries - 1) {
+                throw new Error('Max retries reached');
+            }
+
+            // Wait before retry
+            await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+        } catch (error) {
+            if (i === maxRetries - 1) throw error;
+        }
     }
-  }
 };
 ```
 

@@ -290,17 +290,17 @@ if (!user) return unauthorized();
 
 // 2. Check role permission
 if (!hasPermission(user.role, 'canManageUsers')) {
-  return forbidden();
+    return forbidden();
 }
 
 // 3. Check field-level permission (if applicable)
 if (updates.diet && !canUpdateField(user.role, 'diet')) {
-  return forbidden('Cannot update diet');
+    return forbidden('Cannot update diet');
 }
 
 // 4. Check resource ownership (if applicable)
 if (targetUserId === user.id && action === 'delete') {
-  return forbidden('Cannot delete own account');
+    return forbidden('Cannot delete own account');
 }
 
 // 5. Proceed with operation

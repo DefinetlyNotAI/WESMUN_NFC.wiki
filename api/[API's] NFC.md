@@ -524,7 +524,7 @@ const NFCScanView = ({uuid}) => {
                 <label>
                     <input
                         type="checkbox"
-                        checked={userData.profile.bags_checked}
+                        checked={userData.profile.bagsChecked}
                         onChange={(e) =>
                             updateProfile({bags_checked: e.target.checked})
                         }
