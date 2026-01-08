@@ -169,10 +169,11 @@ Admin-only component for controlling the global day state.
 ```tsx
 import {DaySystemControl} from "@/components/daySystem/daySystemControl"
 
-<
-DaySystemControl
-userRole = {user.role_name}
-/>
+(
+    <DaySystemControl
+        userRole = {user.role_name}
+    />
+)
 ```
 
 ### `DayViewSelector` Component
@@ -196,13 +197,13 @@ Day selector component used across the application for viewing different days.
 ```tsx
 import {DayViewSelector} from "@/components/daySystem/dayViewSelector"
 
-<DayViewSelector
+(<DayViewSelector
     currentDay={currentDay}
     viewDay={viewDay}
     onViewDayChange={setViewDay}
     showAlert={true}
     compact={false}
-/>
+/>)
 ```
 
 ### `NfcScanView` Component
@@ -226,10 +227,12 @@ Enhanced NFC scan view with day selection support.
 ```tsx
 import {NfcScanView} from "@/components/nfc/nfcScanView"
 
-<NfcScanView
-    uuid={nfcUuid}
-    userRole={user.role}
-/>
+(
+    <NfcScanView
+        uuid={nfcUuid}
+        userRole={user.role}
+    />
+)
 ```
 
 ## Database Management Scripts
@@ -342,13 +345,13 @@ Edit `components/admin/adminPanel.tsx`:
 import {DaySystemControl} from "@/components/daySystem/daySystemControl"
 
 // Add a new tab or section
-<
-TabsContent
-value = "day-control" >
-    < DaySystemControl
-userRole = {currentUser.role_name}
-/>
-</TabsContent>
+(
+    <TabsContent value = "day-control">
+      <DaySystemControl
+        userRole = {currentUser.role_name}
+      />
+    </TabsContent>
+)
 ```
 
 #### Use Day-Based NFC Scan View
@@ -359,11 +362,12 @@ Edit your NFC scan page (e.g., `app/nfc/[uuid]/page.tsx`):
 import {NfcScanViewDayBased} from "@/components/nfc/nfcScanViewDayBased"
 
 // Replace the old NfcScanView with:
-<
-NfcScanViewDayBased
-uuid = {uuid}
-userRole = {user.role_name}
-/>
+(
+  <NfcScanViewDayBased
+    uuid = {uuid}
+    userRole = {user.role_name}
+  />
+)
 ```
 
 ## Usage Examples
