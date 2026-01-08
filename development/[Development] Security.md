@@ -246,9 +246,9 @@ User (role_id: 1)
 
 > This can be changed at any time via the `permissions.ts` file
 
-> ❌ => No Read/Write access
-> 📖 => Read access only
-> ✅ => Read and Write access
+> ❌ ⇒ No Read/Write access
+> 📖 ⇒ Read access only
+> ✅ ⇒ Read and Write access
 
 | Permission                    | User | Security | Overseer | Admin | E-Admin |
 |-------------------------------|------|----------|----------|-------|---------|
