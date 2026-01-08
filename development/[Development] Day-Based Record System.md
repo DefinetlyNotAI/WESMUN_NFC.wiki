@@ -272,7 +272,7 @@ times.
 Alternatively, execute the SQL migration manually:
 
 ```bash
-psql $DATABASE_URL -f scripts/migration_day_system.sql
+psql $DATABASE_URL -f scripts/migrationDaySystem.sql
 ```
 
 ### 2. Migrate Existing Data (Optional)
