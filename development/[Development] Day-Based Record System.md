@@ -21,21 +21,29 @@ control and permissions enforcement.
 - Represents the official current conference day
 - Only admins can change this value from the admin panel
 
-### 3. **NFC Scan Behavior**
+### 3. **NFC Scan Behavior & Day Viewing**
 
 - System displays data for the current global selected day by default
-- Staff can manually switch to view Day 1, 2, or 3
-- Non-current days are strictly **READ-ONLY**
+- **Staff roles only** (admin, security, overseer) can view any day (Day 1, 2, or 3)
+- **User role has NO ACCESS** to any pages (purely data subjects)
+- Non-current days are strictly **READ-ONLY** for all staff roles
+- **Current day editing:**
+  - Security: Can update attendance fields (bags, attendance, food)
+  - Admin: Can update all fields
+  - Overseer: Read-only even on current day
+- Only **admins** can change the global day state
 - When global state is `MUN-End`:
-    - **ALL** day records become READ-ONLY
+    - **ALL** day records become READ-ONLY for all staff roles
     - No writes, edits, or attendance changes are allowed
 
 ### 4. **Dashboards & Reports**
 
-- All dashboards default to the global selected day
-- Users can switch views between days
-- Only the global day is writable
-- All others are READ-ONLY
+- All dashboards default to the current global selected day
+- **Staff users only** (security, overseer, admin) can switch views between Day 1, 2, and 3
+- **User role cannot access** any dashboards or reports
+- Only the current global day is writable (for security and admin with appropriate permissions)
+- All other days are READ-ONLY for everyone
+- Overseer is READ-ONLY even on current day
 - Reports and analytics respect the selected day context
 
 ### 5. **Database Enforcement**
@@ -167,30 +175,60 @@ userRole = {user.role_name}
 />
 ```
 
-### `NfcScanViewDayBased` Component
+### `DayViewSelector` Component
 
-Location: `components/nfc/nfcScanViewDayBased.tsx`
+Location: `components/daySystem/dayViewSelector.tsx`
+
+Day selector component used across the application for viewing different days.
+
+**Features:**
+
+- Shows current global day badge
+- Day selector dropdown (Day 1, Day 2, Day 3 only - no "Current Day" option)
+- **Available to all roles** (admin, security, overseer, user)
+- Visual indicators (Edit Mode vs Read-Only)
+- Automatic permission enforcement based on global day
+- Alert messages for read-only state
+- Compact mode support
+
+**Usage:**
+
+```tsx
+import {DayViewSelector} from "@/components/daySystem/dayViewSelector"
+
+<DayViewSelector
+    currentDay={currentDay}
+    viewDay={viewDay}
+    onViewDayChange={setViewDay}
+    showAlert={true}
+    compact={false}
+/>
+```
+
+### `NfcScanView` Component
+
+Location: `components/nfc/nfcScanView.tsx`
 
 Enhanced NFC scan view with day selection support.
 
 **Features:**
 
-- Global day indicator
-- Day selector dropdown (day1, day2, day3)
-- READ-ONLY badge for non-writable days
+- Integrated `DayViewSelector` component
+- **All roles can view any day** (Day 1, 2, or 3)
+- READ-ONLY mode for non-current days
 - Automatic permission enforcement
 - Day-specific record display
 - Disabled controls for READ-ONLY days
+- Only admins can change global day (via admin panel)
 
 **Usage:**
 
 ```tsx
-import {NfcScanViewDayBased} from "@/components/nfc/nfcScanViewDayBased"
+import {NfcScanView} from "@/components/nfc/nfcScanView"
 
-<
-NfcScanViewDayBased
-uuid = {nfcUuid}
-userRole = {user.role_name}
+<NfcScanView
+    uuid={nfcUuid}
+    userRole={user.role}
 />
 ```
 
@@ -272,7 +310,7 @@ times.
 Alternatively, execute the SQL migration manually:
 
 ```bash
-psql $DATABASE_URL -f scripts/migrationDaySystem.sql
+psql $DATABASE_URL -f scripts/sql/migrationDaySystem.sql
 ```
 
 ### 2. Migrate Existing Data (Optional)

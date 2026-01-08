@@ -367,6 +367,98 @@ if (canUpdateAttendance(user.role, false)) {
 
 ---
 
+## Day System Permissions
+
+### Day Viewing (All Roles)
+
+**Permission:** Available to **all authenticated roles** (user, security, overseer, admin)
+
+**What you can do:**
+
+- View Day 1, 2, or 3 data
+- Switch between days using `DayViewSelector` component
+- View historical data from previous days
+- View upcoming day data (if records exist)
+
+**Restrictions:**
+
+- Can only **view** non-current days (read-only)
+- Cannot modify data on days other than the current global day
+- No "Current Day" option in selector - must choose specific day (1, 2, or 3)
+
+**Use Cases:**
+
+- Security checking yesterday's attendance
+- Overseer reviewing all three days
+- Admin verifying data across multiple days
+- All roles can audit and verify day-specific records
+
+---
+
+### Global Day State Management (Admin Only)
+
+**Permission:** `admin` role only
+
+**What you can do:**
+
+- Change the current global day via Admin Panel
+- Switch between: `day1`, `day2`, `day3`, `MUN-End`
+- Control which day is writable for everyone
+
+**Restrictions:**
+
+- Only admins can change the global day
+- All other roles can only view, not change
+- Changing global day affects all users system-wide
+
+**API Endpoint:**
+
+- `PATCH /api/day-system/global-state/update` (admin only)
+
+**Use Cases:**
+
+- Admin switching from Day 1 to Day 2 at conference start
+- Admin marking conference end with `MUN-End` state
+- Emergency day rollback if needed
+
+---
+
+### Day-Based Record Editing
+
+**Permission:** Based on role + global day state
+
+**Rules:**
+
+1. **Current Global Day:**
+   - **Security:** Can update `bags_checked`, `attendance`, `received_food` (cannot undo)
+   - **Overseer:** Read-only (cannot edit even on current day)
+   - **Admin:** Can update all fields including `diet` and `allergens`
+   - **User:** NO ACCESS to system
+
+2. **Non-Current Days:**
+   - **All staff roles:** Read-only (no modifications allowed)
+   - Data is preserved but locked from editing
+   - User role has no access at all
+
+3. **MUN-End State:**
+   - **All staff roles:** Complete read-only across all days
+   - No modifications possible until admin changes global day
+   - User role has no access at all
+
+**Example:**
+
+```
+Global Day = day2
+
+Day 1: Read-only for all staff
+Day 2: Editable for security & admin (overseer still read-only)
+Day 3: Read-only for all staff
+
+User role: No access to any pages
+```
+
+---
+
 ## API Endpoint Permissions
 
 ### Authentication Endpoints

@@ -33,11 +33,13 @@ This project follows a strict naming convention strategy to maintain code qualit
 ## Transformer System
 
 ### Location
+
 `lib/server/utils/dbTransformer.ts`
 
 ### Automatic Transformation
 
-The `query()` function in `lib/server/utils/db.ts` automatically transforms all query results from snake_case to camelCase:
+The `query()` function in `lib/server/utils/db.ts` automatically transforms all query results from snake_case to
+camelCase:
 
 ```typescript
 import { query } from '@/lib/server/utils/db'
@@ -77,6 +79,7 @@ console.log(users[0].profile.receivedFood)  // ✅ Works
 ## Common Mappings
 
 ### Users Table
+
 | SQL (snake_case)  | TypeScript (camelCase) |
 |-------------------|------------------------|
 | `user_id`         | `userId`               |
@@ -89,18 +92,21 @@ console.log(users[0].profile.receivedFood)  // ✅ Works
 | `approved_at`     | `approvedAt`           |
 
 ### Profiles / Day Records
+
 | SQL (snake_case) | TypeScript (camelCase) |
 |------------------|------------------------|
 | `bags_checked`   | `bagsChecked`          |
 | `received_food`  | `receivedFood`         |
 
 ### NFC Links
+
 | SQL (snake_case)  | TypeScript (camelCase) |
 |-------------------|------------------------|
 | `scan_count`      | `scanCount`            |
 | `last_scanned_at` | `lastScannedAt`        |
 
 ### Audit Logs
+
 | SQL (snake_case)    | TypeScript (camelCase) |
 |---------------------|------------------------|
 | `actor_id`          | `actorId`              |
@@ -113,6 +119,7 @@ console.log(users[0].profile.receivedFood)  // ✅ Works
 | `user_agent`        | `userAgent`            |
 
 ### Session Tokens
+
 | SQL (snake_case) | TypeScript (camelCase) |
 |------------------|------------------------|
 | `token_hash`     | `tokenHash`            |
@@ -120,6 +127,7 @@ console.log(users[0].profile.receivedFood)  // ✅ Works
 | `last_used_at`   | `lastUsedAt`           |
 
 ### Global Day Config
+
 | SQL (snake_case) | TypeScript (camelCase) |
 |------------------|------------------------|
 | `current_day`    | `currentDay`           |
@@ -272,8 +280,9 @@ console.log(users[0].nfcLink.scanCount)    // ✅ Correct - both levels transfor
 ## Summary
 
 - **Database**: `snake_case` (SQL standard)
-- **TypeScript**: `camelCase` (JavaScript standard)  
+- **TypeScript**: `camelCase` (JavaScript standard)
 - **Transformer**: Automatic, recursive, handles nested objects
 
-This system ensures type safety, code consistency, and follows industry best practices for both SQL and TypeScript development.
+This system ensures type safety, code consistency, and follows industry best practices for both SQL and TypeScript
+development.
 
