@@ -526,7 +526,7 @@ Content-Type: application/json
 
 ### Notes
 
-- Creates user without password (cannot login)
+- Creates user without password (cannot log in)
 - Automatically approved (no pending status)
 - NFC link is created automatically
 - Profile is created with specified diet and allergens

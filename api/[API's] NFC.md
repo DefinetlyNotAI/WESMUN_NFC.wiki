@@ -202,7 +202,7 @@ Content-Type: application/json
 - `diet` → `canUpdateDiet`
 - `allergens` → `canUpdateAllergens`
 
-**Note:** Security role can only check-in users (set attendance to true), not check-out. This prevents accidental
+**Note:** Security role can only check in users (set attendance to true), not check-out. This prevents accidental
 removal of attendance records.
 
 ### Response

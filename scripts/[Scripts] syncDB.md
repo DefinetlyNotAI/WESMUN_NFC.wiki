@@ -393,7 +393,3 @@ DATABASE_URL="invalid" npm run db:check
     - Rotate regularly
 
 ---
-
-**Version:** 2.0  
-**Last Updated:** January 7, 2026  
-**Maintained by:** WESMUN Development Team

@@ -269,7 +269,7 @@ For more information, see [Scripts Documentation](scripts/%5BScripts%5D%20Basics
 → [Audit API](api/%5BAPI's%5D%20Audit.md)
 
 **I want to understand permissions:**
-→ [Permissions & Roles](development/%5BDevelopment%5D%20Permissions%20&%20Roles.md)
+→ [Permissions & Roles](development/%5BDevelopment%5D%20Permissions.md)
 
 **I want to handle errors:**
 → [Error Handling](development/%5BDevelopment%5D%20Error%20Handling.md)
@@ -308,7 +308,7 @@ set automatically after successful login.
 
 To update this documentation:
 
-1. **Edit markdown files** in `/wiki` directory
+1. **Edit Markdown files** in `/wiki` directory
 2. **Follow existing format** for consistency
 3. **Include code examples** for all endpoints
 4. **Test all examples** before committing

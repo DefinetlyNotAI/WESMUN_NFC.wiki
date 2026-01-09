@@ -137,7 +137,7 @@ Content-Type: application/json
 
 - New users are created with `approval_status: "pending"`
 - Password is hashed before storage
-- User cannot login until approved by an admin
+- User cannot log in until approved by an admin
 - Default role is "user"
 - Email must be unique across all users
 - **Audit Log**: Creates `user_register` entry with email, name, approval status, IP address, and user agent
