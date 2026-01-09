@@ -466,4 +466,4 @@ See **[[API's] Audit](../api/%5BAPI's%5D%20Audit.md)** for API endpoints to quer
 - [[API's] Audit](../api/%5BAPI's%5D%20Audit.md) - Audit API endpoints
 - [[API's] Users](../api/%5BAPI's%5D%20Users.md) - User management APIs
 - [[Development] Security](../development/%5BDevelopment%5D%20Security.md) - Security best practices
-- [[Development] Permissions & Roles](../development/%5BDevelopment%5D%20Permissions%20&%20Roles.md) - Permission system
+- [[Development] Permissions & Roles](../development/%5BDevelopment%5D%20Permissions.md) - Permission system

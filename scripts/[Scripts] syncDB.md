@@ -1,6 +1,6 @@
 # syncDB.js - Unified Database Management Tool
 
-## 🎯 Overview
+## Overview
 
 `syncDB.js` is a comprehensive, all-in-one database management tool that combines:
 
@@ -11,7 +11,7 @@
 
 **This single script replaces both `setupSQL.py` and `syncGlobalDayState.js`**
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Health Check (Default)
 
@@ -35,7 +35,7 @@ npm run db:setup
 node scripts/syncDB.js --day day2 --admin <admin-user-id>
 ```
 
-## 📋 Features
+## Features
 
 ### 1. Database Setup & Migration
 
@@ -69,7 +69,7 @@ node scripts/syncDB.js --day day2 --admin <admin-user-id>
 - Detailed error context with stack traces
 - JSON-formatted details for complex data
 
-## 📖 Usage
+## Usage
 
 ### Command Line Options
 
@@ -92,7 +92,7 @@ node scripts/syncDB.js [options]
 - `day3` - Third day of MUN
 - `MUN-End` - Event concluded
 
-## 💡 Examples
+## Examples
 
 ### 1. First Time Setup
 
@@ -128,7 +128,7 @@ node scripts/syncDB.js -d day3 -a 550e8400-e29b-41d4-a716-446655440000
 npm run db:setup
 ```
 
-## 🏗️ What Gets Created
+## What Gets Created
 
 ### Tables (9)
 
@@ -169,7 +169,7 @@ npm run db:setup
 - Search optimization indexes
 - Performance indexes for common queries
 
-## 🚦 Exit Codes
+## Exit Codes
 
 | Code | Status               | Description                                   |
 |------|----------------------|-----------------------------------------------|
@@ -181,53 +181,7 @@ npm run db:setup
 | 5    | 🔴 Invalid Args      | Wrong command syntax                          |
 | 6    | 🔴 Setup Failed      | Database setup/migration failed               |
 
-## 📊 SQL Safety Features
-
-All SQL operations use safe patterns:
-
-```sql
--- Tables use IF NOT EXISTS
-CREATE TABLE IF NOT EXISTS users
-(...);
-
--- Indexes use IF NOT EXISTS
-CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
-
--- Enums check before creating
-DO
-$$
-    BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
-            CREATE TYPE user_role AS ENUM (...);
-        END IF;
-    END
-$$;
-
--- Triggers check before creating
-DO
-$$
-    BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_users_updated_at') THEN
-            CREATE TRIGGER update_users_updated_at ...;
-        END IF;
-    END
-$$;
-
--- Functions use CREATE OR REPLACE
-CREATE OR REPLACE FUNCTION update_updated_at_column() ...;
-
--- Views use CREATE OR REPLACE
-CREATE OR REPLACE VIEW daily_statistics AS ...;
-
--- Inserts use ON CONFLICT
-INSERT INTO roles (name, description)
-VALUES (...)
-ON CONFLICT (name) DO NOTHING;
-```
-
-**Result:** Safe to run `--setup` multiple times without errors!
-
-## 🔍 Verification Phases
+## Verification Phases
 
 ### Health Check Mode (Default)
 
@@ -252,7 +206,7 @@ ON CONFLICT (name) DO NOTHING;
 4. **Update State** - Change to new day
 5. **Create Audit Log** - Record the change
 
-## 🔐 Security
+## Security
 
 - ✅ Never logs DATABASE_URL
 - ✅ Uses parameterized queries (prevents SQL injection)
@@ -260,7 +214,7 @@ ON CONFLICT (name) DO NOTHING;
 - ✅ Supports SSL/TLS connections
 - ✅ Optional CA certificate validation
 
-## 🎨 Log Levels
+## Log Levels
 
 **Color-coded for easy reading:**
 
@@ -272,7 +226,7 @@ ON CONFLICT (name) DO NOTHING;
 2026-01-07T12:00:00.400Z [DEBUG] Detailed diagnostics
 ```
 
-## 📦 NPM Scripts
+## NPM Scripts
 
 Add to your workflow:
 
@@ -288,7 +242,7 @@ Add to your workflow:
 }
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### "DATABASE_URL environment variable is not set"
 
@@ -328,7 +282,7 @@ Ensure your database user has:
 - CREATE TYPE
 - CREATE TRIGGER
 
-## 🔄 Migration from setupSQL.py
+## Migration from setupSQL.py
 
 **Before (2 scripts):**
 
@@ -353,7 +307,7 @@ node scripts/syncDB.js            # Health check
 - ✅ Same exit codes
 - ✅ CI/CD friendly
 
-## 🚀 CI/CD Integration
+## CI/CD Integration
 
 ### GitHub Actions
 
@@ -385,7 +339,7 @@ echo "Deploying application..."
 npm run build && npm start
 ```
 
-## 📈 Performance
+## Performance
 
 - Fast table checks (uses information_schema)
 - Efficient schema validation
@@ -393,7 +347,7 @@ npm run build && npm start
 - Connection pooling ready
 - Safe for frequent runs
 
-## ✅ Testing
+## Testing
 
 ```bash
 # Test health check
@@ -409,13 +363,13 @@ node scripts/syncDB.js --day day2 --admin test-admin-id
 DATABASE_URL="invalid" npm run db:check
 ```
 
-## 📚 Related Files
+## Related Files
 
 - `.github/workflows/database-health-check.yml` - Automated CI/CD checks
 - `scripts/sql/migrationDaySystem.sql` - SQL reference (now integrated)
 - `package.json` - NPM scripts configuration
 
-## 🎯 Best Practices
+## Best Practices
 
 1. **Run health checks before deployments**
    ```bash
@@ -443,4 +397,3 @@ DATABASE_URL="invalid" npm run db:check
 **Version:** 2.0  
 **Last Updated:** January 7, 2026  
 **Maintained by:** WESMUN Development Team
-

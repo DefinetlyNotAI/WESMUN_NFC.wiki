@@ -1029,8 +1029,6 @@ describe('POST /api/auth/login', () => {
 
 ## Summary
 
-### Key Points
-
 1. **Consistent Format:** All errors follow standard JSON format
 2. **Appropriate Status Codes:** Use correct HTTP status codes
 3. **Helpful Messages:** Error messages are clear and actionable

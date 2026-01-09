@@ -472,5 +472,3 @@ CREATE TABLE users (
 - `"pending"` - User registered but not yet reviewed
 - `"approved"` - User approved and can log in
 - `"rejected"` - User rejected and cannot log in
-
----

@@ -321,6 +321,8 @@ psql $DATABASE_URL -f scripts/sql/migrationDaySystem.sql
 If you have existing `profiles` table data:
 
 ```sql
+-- noinspection SqlResolveForFile
+
 SELECT *
 FROM migrate_profiles_to_day1();
 ```
@@ -499,28 +501,6 @@ All day system operations are logged:
 }
 ```
 
-## Testing Checklist
-
-- [ ] Database migration runs successfully (`npm run db:setup`)
-- [ ] Health check passes (`npm run db:check`)
-- [ ] Global day state can be read
-- [ ] Admin can update global day state (via UI or `syncDB.js --day`)
-- [ ] Non-admin cannot update global day state
-- [ ] Day records are created automatically
-- [ ] All day records for a user can be fetched
-- [ ] Specific day record can be fetched
-- [ ] Day record can be updated when day matches global day
-- [ ] Day record update fails when day doesn't match global day
-- [ ] All updates fail when global day is MUN-End
-- [ ] DaySystemControl component displays correctly
-- [ ] Day selector in NFC view works
-- [ ] READ-ONLY badge shows for non-writable days
-- [ ] Audit logs are created for day state changes
-- [ ] Audit logs are created for record updates
-- [ ] Statistics endpoint returns correct data
-- [ ] syncDB.js script updates global day state correctly
-- [ ] Permission checks work for all roles
-
 ## Troubleshooting
 
 ### Issue: "Table does not exist" error
@@ -547,18 +527,6 @@ All day system operations are logged:
 
 **Solution:** Run `npm run db:setup` to update the schema with any missing tables or columns.
 
-## Future Enhancements
-
-Potential improvements for future versions:
-
-- WebSocket support for real-time day state synchronization
-- Scheduled day transitions (auto-switch at specific times)
-- Day-specific settings and configurations
-- Bulk operations for day records
-- Export/import functionality per day
-- Day comparison reports
-- Historical day state audit trail visualization
-
 ## Support
 
 For issues or questions:
@@ -568,4 +536,3 @@ For issues or questions:
 3. Check server logs for detailed error information
 4. Verify database schema matches migration script
 5. Ensure all dependencies are installed
-

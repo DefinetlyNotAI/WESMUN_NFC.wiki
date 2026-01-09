@@ -523,18 +523,3 @@ If you need to migrate from old bulk creation system:
 2. Regular users: Use "Regular Users" tab (remove password column if exists)
 3. Team members: Use "Team Members" tab (ensure password column exists)
 4. Review and update any existing scripts/automation
-
----
-
-## Future Enhancements
-
-Potential improvements for consideration:
-
-- [ ] CSV file upload (instead of paste)
-- [ ] Template download with examples
-- [ ] Validation preview before creation
-- [ ] Role selection for team members (not just default 'security')
-- [ ] Batch password reset for team members
-- [ ] NFC link batch printing
-- [ ] Import from external systems (LDAP, etc.)
-

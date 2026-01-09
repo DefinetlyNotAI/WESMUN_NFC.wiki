@@ -2,7 +2,7 @@
 
 This directory contains scripts and workflows for database management and health monitoring in the WESMUN NFC system.
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Overview](#overview)
 - [Scripts](#scripts)

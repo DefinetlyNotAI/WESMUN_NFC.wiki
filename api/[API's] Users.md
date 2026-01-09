@@ -1024,4 +1024,3 @@ const data = await response.json();
 console.log('Created team members:', data.results);
 // Note: Team members have NO NFC links - they use login credentials
 ```
-
