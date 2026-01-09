@@ -2,11 +2,13 @@
 
 ## Overview
 
-The Admin Alerts system provides intelligent security monitoring and anomaly detection for the WESMUN NFC system. It analyzes audit logs and system activity to detect unusual patterns that may indicate security issues.
+The Admin Alerts system provides intelligent security monitoring and anomaly detection for the WESMUN NFC system. It
+analyzes audit logs and system activity to detect unusual patterns that may indicate security issues.
 
 ## Features
 
 ### Access Control
+
 - **Emergency Admin Only by Default**: Only the emergency admin (superadmin) can access alerts by default
 - **Permission-Based Access**: Users with the `canViewAlerts` permission can also access the system
 - Configure permissions in `lib/shared/data/permissions.ts`
@@ -16,37 +18,37 @@ The Admin Alerts system provides intelligent security monitoring and anomaly det
 The system uses sophisticated detection algorithms that avoid false positives from legitimate staff operations:
 
 1. **Failed Login Spike Detection**
-   - Detects multiple failed login attempts from same IP or for same user
-   - Default threshold: 5 failed attempts in 15 minutes
-   - Severity: Medium (5-9 attempts), High (10+ attempts)
+    - Detects multiple failed login attempts from same IP or for same user
+    - Default threshold: 5 failed attempts in 15 minutes
+    - Severity: Medium (5-9 attempts), High (10+ attempts)
 
 2. **Unusual Scan Pattern Detection**
-   - Detects non-security users scanning many different people quickly
-   - Excludes security and admin roles (normal scanning behavior)
-   - Default threshold: 20 unique scans in 5 minutes
-   - Severity: Medium (20-29 scans), High (30+ scans)
+    - Detects non-security users scanning many different people quickly
+    - Excludes security and admin roles (normal scanning behavior)
+    - Default threshold: 20 unique scans in 5 minutes
+    - Severity: Medium (20-29 scans), High (30+ scans)
 
 3. **Activity Spike Detection**
-   - Detects when current activity is significantly higher than historical average
-   - Compares with 7-day average
-   - Default threshold: 3x normal activity
-   - Severity: Medium (3x-5x), High (5x+)
+    - Detects when current activity is significantly higher than historical average
+    - Compares with 7-day average
+    - Default threshold: 3x normal activity
+    - Severity: Medium (3x-5x), High (5x+)
 
 4. **Unusual Hour Access Detection**
-   - Detects significant activity outside normal hours
-   - Default normal hours: 6 AM - 10 PM
-   - Minimum 10 events to trigger
-   - Severity: Low (10-49 events), Medium (50+ events)
+    - Detects significant activity outside normal hours
+    - Default normal hours: 6 AM - 10 PM
+    - Minimum 10 events to trigger
+    - Severity: Low (10-49 events), Medium (50+ events)
 
 5. **Role Change Spike Detection**
-   - Detects multiple role changes in short period
-   - Default threshold: 5 role changes in 1 hour
-   - Severity: Medium (5-9 changes), High (10+ changes)
+    - Detects multiple role changes in short period
+    - Default threshold: 5 role changes in 1 hour
+    - Severity: Medium (5-9 changes), High (10+ changes)
 
 6. **Bulk Operation Spike Detection**
-   - Detects suspicious bulk operations (deletions, updates)
-   - Default threshold: 10 affected records in 5 minutes
-   - Severity: High (10-49 records), Critical (50+ records)
+    - Detects suspicious bulk operations (deletions, updates)
+    - Default threshold: 10 affected records in 5 minutes
+    - Severity: High (10-49 records), Critical (50+ records)
 
 ### Alert Management
 
@@ -170,6 +172,7 @@ cron.schedule('*/15 * * * *', async () => {
 Fetch alerts with optional filters and run detection.
 
 **Query Parameters:**
+
 - `limit` (default: 50, max: 500)
 - `offset` (default: 0)
 - `status` (new, acknowledged, resolved, dismissed)
@@ -178,10 +181,13 @@ Fetch alerts with optional filters and run detection.
 - `runDetection` (true/false) - Run detection before fetching
 
 **Response:**
+
 ```json
 {
-    "alerts": ["..."],
-    "total": 42
+  "alerts": [
+    "..."
+  ],
+  "total": 42
 }
 ```
 
@@ -190,6 +196,7 @@ Fetch alerts with optional filters and run detection.
 Update alert status.
 
 **Body:**
+
 ```
 {
     "status": "acknowledged" | "resolved" | "dismissed"
@@ -203,21 +210,22 @@ Delete an alert (emergency admin only).
 ## Database Schema
 
 ```sql
-CREATE TABLE admin_alerts (
-    id SERIAL PRIMARY KEY,
-    alert_type VARCHAR(100) NOT NULL,
-    severity VARCHAR(20) NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    description TEXT NOT NULL,
-    metadata JSONB,
-    status VARCHAR(20) NOT NULL DEFAULT 'new',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+CREATE TABLE admin_alerts
+(
+    id              SERIAL PRIMARY KEY,
+    alert_type      VARCHAR(100) NOT NULL,
+    severity        VARCHAR(20)  NOT NULL,
+    title           VARCHAR(255) NOT NULL,
+    description     TEXT         NOT NULL,
+    metadata        JSONB,
+    status          VARCHAR(20)  NOT NULL    DEFAULT 'new',
+    created_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     acknowledged_at TIMESTAMP WITH TIME ZONE,
-    acknowledged_by UUID REFERENCES users(id),
-    resolved_at TIMESTAMP WITH TIME ZONE,
-    resolved_by UUID REFERENCES users(id),
-    dismissed_at TIMESTAMP WITH TIME ZONE,
-    dismissed_by UUID REFERENCES users(id)
+    acknowledged_by UUID REFERENCES users (id),
+    resolved_at     TIMESTAMP WITH TIME ZONE,
+    resolved_by     UUID REFERENCES users (id),
+    dismissed_at    TIMESTAMP WITH TIME ZONE,
+    dismissed_by    UUID REFERENCES users (id)
 );
 ```
 
@@ -248,13 +256,3 @@ CREATE TABLE admin_alerts (
 - Alert metadata may contain sensitive information (IPs, user IDs)
 - Access is restricted to emergency admin and users with explicit permission
 - Detection algorithms are designed to avoid flagging normal staff operations
-
-## Future Enhancements
-
-- Email/push notifications for high-severity alerts
-- Auto-resolution when conditions normalize
-- Configurable thresholds via admin UI
-- Alert retention policies and auto-archiving
-- More sophisticated ML-based detection algorithms
-- Integration with external security monitoring tools
-

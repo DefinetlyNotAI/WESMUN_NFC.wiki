@@ -289,15 +289,15 @@ const PendingUsersTable = () => {
 
 ```javascript
 const response = await fetch('/api/admin/pending-users', {
-  credentials: 'include',
+    credentials: 'include',
 });
 
 if (response.ok) {
-  const data = await response.json();
-  console.log('Pending users:', data.users);
-  console.log(`Found ${data.users.length} users awaiting approval`);
+    const data = await response.json();
+    console.log('Pending users:', data.users);
+    console.log(`Found ${data.users.length} users awaiting approval`);
 } else {
-  console.error('Failed to fetch pending users');
+    console.error('Failed to fetch pending users');
 }
 ```
 
@@ -453,17 +453,18 @@ const approveWithRetry = async (userId, approved, maxRetries = 3) => {
 **users table (approval-related fields):**
 
 ```sql
-CREATE TABLE users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email VARCHAR(255) UNIQUE NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  password_hash VARCHAR(255),
-  role_id INTEGER REFERENCES roles(id),
-  approval_status VARCHAR(20) DEFAULT 'pending',
-  approved_by UUID REFERENCES users(id),
-  approved_at TIMESTAMP,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
+CREATE TABLE users
+(
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email           VARCHAR(255) UNIQUE NOT NULL,
+    name            VARCHAR(255)        NOT NULL,
+    password_hash   VARCHAR(255),
+    role_id         INTEGER REFERENCES roles (id),
+    approval_status VARCHAR(20)      DEFAULT 'pending',
+    approved_by     UUID REFERENCES users (id),
+    approved_at     TIMESTAMP,
+    created_at      TIMESTAMP        DEFAULT NOW(),
+    updated_at      TIMESTAMP        DEFAULT NOW()
 );
 ```
 

@@ -127,9 +127,24 @@ Logs include names and emails, not just IDs, making them immediately understanda
     "bulk": true,
     "count": 3,
     "deleted_users": [
-      {"id": "user-1", "name": "User One", "email": "user1@example.com", "role": "user"},
-      {"id": "user-2", "name": "User Two", "email": "user2@example.com", "role": "user"},
-      {"id": "user-3", "name": "User Three", "email": "user3@example.com", "role": "user"}
+      {
+        "id": "user-1",
+        "name": "User One",
+        "email": "user1@example.com",
+        "role": "user"
+      },
+      {
+        "id": "user-2",
+        "name": "User Two",
+        "email": "user2@example.com",
+        "role": "user"
+      },
+      {
+        "id": "user-3",
+        "name": "User Three",
+        "email": "user3@example.com",
+        "role": "user"
+      }
     ],
     "actor_name": "Admin User",
     "actor_email": "admin@wesmun.com"
@@ -269,19 +284,20 @@ Logs include names and emails, not just IDs, making them immediately understanda
 ### Audit Logs Table
 
 ```sql
-CREATE TABLE audit_logs (
-  id SERIAL PRIMARY KEY,
-  actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  target_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  action VARCHAR(100) NOT NULL,
-  details JSONB,
-  ip_address VARCHAR(50),
-  user_agent TEXT,
-  actor_name VARCHAR(255),
-  actor_email VARCHAR(255),
-  target_user_name VARCHAR(255),
-  target_user_email VARCHAR(255),
-  created_at TIMESTAMP DEFAULT NOW()
+CREATE TABLE audit_logs
+(
+    id                SERIAL PRIMARY KEY,
+    actor_id          UUID         REFERENCES users (id) ON DELETE SET NULL,
+    target_user_id    UUID         REFERENCES users (id) ON DELETE SET NULL,
+    action            VARCHAR(100) NOT NULL,
+    details           JSONB,
+    ip_address        VARCHAR(50),
+    user_agent        TEXT,
+    actor_name        VARCHAR(255),
+    actor_email       VARCHAR(255),
+    target_user_name  VARCHAR(255),
+    target_user_email VARCHAR(255),
+    created_at        TIMESTAMP DEFAULT NOW()
 );
 ```
 
@@ -309,36 +325,38 @@ CREATE TABLE audit_logs (
 **1. Find all actions by a specific user:**
 
 ```sql
-SELECT * FROM audit_logs 
-WHERE actor_name = 'John Doe' 
+SELECT *
+FROM audit_logs
+WHERE actor_name = 'John Doe'
 ORDER BY created_at DESC;
 ```
 
 **2. Find all changes to a specific user:**
 
 ```sql
-SELECT * FROM audit_logs 
-WHERE target_user_name = 'Jane Delegate' 
+SELECT *
+FROM audit_logs
+WHERE target_user_name = 'Jane Delegate'
 ORDER BY created_at DESC;
 ```
 
 **3. Find all profile updates:**
 
 ```sql
-SELECT * FROM audit_logs 
-WHERE action IN ('profile_update', 'profile_update_admin') 
+SELECT *
+FROM audit_logs
+WHERE action IN ('profile_update', 'profile_update_admin')
 ORDER BY created_at DESC;
 ```
 
 **4. Find all role changes:**
 
 ```sql
-SELECT 
-  actor_name,
-  target_user_name,
-  details->>'old_role' as old_role,
-  details->>'new_role' as new_role,
-  created_at
+SELECT actor_name,
+       target_user_name,
+       details ->> 'old_role' as old_role,
+       details ->> 'new_role' as new_role,
+       created_at
 FROM audit_logs
 WHERE action = 'role_update'
 ORDER BY created_at DESC;
@@ -347,16 +365,18 @@ ORDER BY created_at DESC;
 **5. Find all deletions:**
 
 ```sql
-SELECT * FROM audit_logs 
-WHERE action LIKE '%delete%' 
+SELECT *
+FROM audit_logs
+WHERE action LIKE '%delete%'
 ORDER BY created_at DESC;
 ```
 
 **6. Audit log tampering attempts:**
 
 ```sql
-SELECT * FROM audit_logs 
-WHERE action IN ('audit_log_delete', 'audit_log_bulk_delete') 
+SELECT *
+FROM audit_logs
+WHERE action IN ('audit_log_delete', 'audit_log_bulk_delete')
 ORDER BY created_at DESC;
 ```
 

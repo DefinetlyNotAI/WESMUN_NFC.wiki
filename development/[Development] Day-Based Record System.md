@@ -28,9 +28,9 @@ control and permissions enforcement.
 - **User role has NO ACCESS** to any pages (purely data subjects)
 - Non-current days are strictly **READ-ONLY** for all staff roles
 - **Current day editing:**
-  - Security: Can update attendance fields (bags, attendance, food)
-  - Admin: Can update all fields
-  - Overseer: Read-only even on current day
+    - Security: Can update attendance fields (bags, attendance, food)
+    - Admin: Can update all fields
+    - Overseer: Read-only even on current day
 - Only **admins** can change the global day state
 - When global state is `MUN-End`:
     - **ALL** day records become READ-ONLY for all staff roles
@@ -171,7 +171,7 @@ import {DaySystemControl} from "@/components/daySystem/daySystemControl"
 
 (
     <DaySystemControl
-        userRole = {user.role_name}
+        userRole={user.role_name}
     />
 )
 ```
@@ -348,10 +348,10 @@ import {DaySystemControl} from "@/components/daySystem/daySystemControl"
 
 // Add a new tab or section
 (
-    <TabsContent value = "day-control">
-      <DaySystemControl
-        userRole = {currentUser.role_name}
-      />
+    <TabsContent value="day-control">
+        <DaySystemControl
+            userRole={currentUser.role_name}
+        />
     </TabsContent>
 )
 ```
@@ -365,10 +365,10 @@ import {NfcScanViewDayBased} from "@/components/nfc/nfcScanViewDayBased"
 
 // Replace the old NfcScanView with:
 (
-  <NfcScanViewDayBased
-    uuid = {uuid}
-    userRole = {user.role_name}
-  />
+    <NfcScanViewDayBased
+        uuid={uuid}
+        userRole={user.role_name}
+    />
 )
 ```
 

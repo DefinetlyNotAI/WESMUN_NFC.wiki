@@ -62,7 +62,7 @@ Status: "approved"  // can now login
 ```typescript
 // Role changes restricted
 if (!email.endsWith('@wesmun.com') && newRole !== 'user') {
-  throw new Error('Only @wesmun.com emails can have elevated roles');
+    throw new Error('Only @wesmun.com emails can have elevated roles');
 }
 ```
 
@@ -118,11 +118,11 @@ const token = crypto.randomBytes(32).toString('hex');
 
 ```typescript
 export const sessionCookieOptions = {
-  httpOnly: true,              // Prevents JavaScript access (XSS protection)
-  secure: true,                // HTTPS only in production
-  sameSite: 'lax',            // CSRF protection
-  maxAge: 3 * 24 * 60 * 60,   // 3 days
-  path: '/',                   // Available to all routes
+    httpOnly: true,              // Prevents JavaScript access (XSS protection)
+    secure: true,                // HTTPS only in production
+    sameSite: 'lax',            // CSRF protection
+    maxAge: 3 * 24 * 60 * 60,   // 3 days
+    path: '/',                   // Available to all routes
 }
 ```
 
@@ -137,19 +137,20 @@ export const sessionCookieOptions = {
 ### Session Storage
 
 ```sql
-CREATE TABLE sessions (
-  id SERIAL PRIMARY KEY,
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-  token TEXT UNIQUE NOT NULL,
-  expires_at TIMESTAMP NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW(),
-  CONSTRAINT valid_expiry CHECK (expires_at > created_at)
+CREATE TABLE sessions
+(
+    id         SERIAL PRIMARY KEY,
+    user_id    UUID REFERENCES users (id) ON DELETE CASCADE,
+    token      TEXT UNIQUE NOT NULL,
+    expires_at TIMESTAMP   NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT valid_expiry CHECK (expires_at > created_at)
 );
 
 -- Indexes for performance
-CREATE INDEX idx_sessions_token ON sessions(token);
-CREATE INDEX idx_sessions_user ON sessions(user_id);
-CREATE INDEX idx_sessions_expiry ON sessions(expires_at);
+CREATE INDEX idx_sessions_token ON sessions (token);
+CREATE INDEX idx_sessions_user ON sessions (user_id);
+CREATE INDEX idx_sessions_expiry ON sessions (expires_at);
 ```
 
 **Security Features:**
@@ -167,7 +168,7 @@ Every protected endpoint validates sessions:
 ```typescript
 const user = await getCurrentUser(); // Extracts token from cookie
 if (!user) {
-  return new Response('Unauthorized', { status: 401 });
+    return new Response('Unauthorized', {status: 401});
 }
 
 // Checks:
@@ -207,11 +208,12 @@ Expired sessions are automatically cleaned:
 **What We Store:**
 
 ```sql
-CREATE TABLE users (
-  id UUID PRIMARY KEY,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) -- Hash (nullable for data-only users)
-  -- etc
+CREATE TABLE users
+(
+    id            UUID PRIMARY KEY,
+    email         VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) -- Hash (nullable for data-only users)
+    -- etc
 );
 ```
 
@@ -327,23 +329,23 @@ if (targetUserId === user.id && action === 'delete') {
 ```typescript
 // 1. Type validation (TypeScript)
 interface LoginRequest {
-  email: string;
-  password: string;
+    email: string;
+    password: string;
 }
 
 // 2. Required field validation
 if (!email || !password) {
-  return badRequest('Email and password required');
+    return badRequest('Email and password required');
 }
 
 // 3. Format validation
 if (!isValidEmail(email)) {
-  return badRequest('Invalid email format');
+    return badRequest('Invalid email format');
 }
 
 // 4. Length validation
 if (password.length < 8) {
-  return badRequest('Password must be at least 8 characters');
+    return badRequest('Password must be at least 8 characters');
 }
 
 // 5. Sanitization
@@ -357,13 +359,13 @@ const sanitizedEmail = email.trim().toLowerCase();
 ```typescript
 // ✅ SAFE - Parameterized
 await query(
-  'SELECT * FROM users WHERE email = $1',
-  [email]
+    'SELECT * FROM users WHERE email = $1',
+    [email]
 );
 
 // ❌ UNSAFE - String concatenation (NEVER DO THIS)
 await query(
-  `SELECT * FROM users WHERE email = '${email}'`
+    `SELECT * FROM users WHERE email = '${email}'`
 );
 ```
 
@@ -420,7 +422,7 @@ PATCH /api/users/[id]   // + canManageUsers permission
 // Track failed attempts per IP
 const attempts = await getLoginAttempts(ipAddress);
 if (attempts > 5) {
-  return tooManyRequests('Too many login attempts');
+    return tooManyRequests('Too many login attempts');
 }
 ```
 
@@ -430,10 +432,10 @@ if (attempts > 5) {
 
 ```typescript
 // ✅ GOOD - Generic message
-return { error: 'Invalid credentials' };
+return {error: 'Invalid credentials'};
 
 // ❌ BAD - Reveals information
-return { error: 'Password incorrect for user@example.com' };
+return {error: 'Password incorrect for user@example.com'};
 ```
 
 **Environment-specific:**
@@ -458,45 +460,51 @@ const connectionString = process.env.DATABASE_URL;
 **Foreign Key Constraints:**
 
 ```sql
-CREATE TABLE profiles (
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE
+CREATE TABLE profiles
+(
+    user_id UUID REFERENCES users (id) ON DELETE CASCADE
 );
 
-CREATE TABLE nfc_links (
-  user_id UUID UNIQUE REFERENCES users(id) ON DELETE CASCADE
+CREATE TABLE nfc_links
+(
+    user_id UUID UNIQUE REFERENCES users (id) ON DELETE CASCADE
 );
 
-CREATE TABLE sessions (
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE
+CREATE TABLE sessions
+(
+    user_id UUID REFERENCES users (id) ON DELETE CASCADE
 );
 ```
 
 **Unique Constraints:**
 
 ```sql
-ALTER TABLE users ADD CONSTRAINT users_email_key UNIQUE (email);
-ALTER TABLE nfc_links ADD CONSTRAINT nfc_links_uuid_key UNIQUE (uuid);
-ALTER TABLE nfc_links ADD CONSTRAINT nfc_links_user_id_key UNIQUE (user_id);
+ALTER TABLE users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+ALTER TABLE nfc_links
+    ADD CONSTRAINT nfc_links_uuid_key UNIQUE (uuid);
+ALTER TABLE nfc_links
+    ADD CONSTRAINT nfc_links_user_id_key UNIQUE (user_id);
 ```
 
 **Check Constraints:**
 
 ```sql
-ALTER TABLE session_tokens 
-ADD CONSTRAINT valid_expiry 
-CHECK (expires_at > created_at);
+ALTER TABLE session_tokens
+    ADD CONSTRAINT valid_expiry
+        CHECK (expires_at > created_at);
 ```
 
 ### Indexing for Performance
 
 ```sql
 -- Frequently queried fields
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_users_role ON users(role_id);
-CREATE INDEX idx_sessions_token ON session_tokens(token_hash);
-CREATE INDEX idx_nfc_links_uuid ON nfc_links(uuid);
-CREATE INDEX idx_audit_logs_actor ON audit_logs(actor_id);
-CREATE INDEX idx_audit_logs_created ON audit_logs(created_at DESC);
+CREATE INDEX idx_users_email ON users (email);
+CREATE INDEX idx_users_role ON users (role_id);
+CREATE INDEX idx_sessions_token ON session_tokens (token_hash);
+CREATE INDEX idx_nfc_links_uuid ON nfc_links (uuid);
+CREATE INDEX idx_audit_logs_actor ON audit_logs (actor_id);
+CREATE INDEX idx_audit_logs_created ON audit_logs (created_at DESC);
 ```
 
 ---
@@ -508,19 +516,20 @@ CREATE INDEX idx_audit_logs_created ON audit_logs(created_at DESC);
 **Every sensitive action logged:**
 
 ```sql
-CREATE TABLE audit_logs (
-  id SERIAL PRIMARY KEY,
-  actor_id UUID,                    -- Who did it
-  actor_name VARCHAR(255),          -- Historical snapshot
-  actor_email VARCHAR(255),         -- Historical snapshot
-  target_user_id UUID,              -- Whom it affected
-  target_user_name VARCHAR(255),    -- Historical snapshot
-  target_user_email VARCHAR(255),   -- Historical snapshot
-  action VARCHAR(100) NOT NULL,     -- What was done
-  details JSONB,                    -- Additional context
-  ip_address INET,                  -- From where
-  user_agent TEXT,                  -- With what
-  created_at TIMESTAMP DEFAULT NOW()
+CREATE TABLE audit_logs
+(
+    id                SERIAL PRIMARY KEY,
+    actor_id          UUID,                  -- Who did it
+    actor_name        VARCHAR(255),          -- Historical snapshot
+    actor_email       VARCHAR(255),          -- Historical snapshot
+    target_user_id    UUID,                  -- Whom it affected
+    target_user_name  VARCHAR(255),          -- Historical snapshot
+    target_user_email VARCHAR(255),          -- Historical snapshot
+    action            VARCHAR(100) NOT NULL, -- What was done
+    details           JSONB,                 -- Additional context
+    ip_address        INET,                  -- From where
+    user_agent        TEXT,                  -- With what
+    created_at        TIMESTAMP DEFAULT NOW()
 );
 ```
 

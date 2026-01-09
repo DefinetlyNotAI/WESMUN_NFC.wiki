@@ -42,11 +42,11 @@ The `query()` function in `lib/server/utils/db.ts` automatically transforms all 
 camelCase:
 
 ```typescript
-import { query } from '@/lib/server/utils/db'
+import {query} from '@/lib/server/utils/db'
 
 // SQL uses snake_case
 const users = await query<User>(
-  `SELECT user_id, created_at, approval_status FROM users`
+    `SELECT user_id, created_at, approval_status FROM users`
 )
 
 // Result automatically has camelCase properties
@@ -61,7 +61,7 @@ The transformer recursively handles nested JSON objects:
 
 ```typescript
 const users = await query<any>(
-  `SELECT 
+    `SELECT 
     u.id,
     json_build_object(
       'bags_checked', p.bags_checked,
@@ -153,7 +153,7 @@ console.log(users[0].profile.receivedFood)  // ✅ Works
 
 ```typescript
 const users = await query<UserAuth>(
-  `SELECT u.id, u.email, u.created_at, r.name as role_name
+    `SELECT u.id, u.email, u.created_at, r.name as role_name
    FROM users u
    JOIN roles r ON u.role_id = r.id
    WHERE u.approval_status = 'approved'`
@@ -161,8 +161,8 @@ const users = await query<UserAuth>(
 
 // Access results in camelCase
 users.forEach(user => {
-  console.log(user.createdAt)   // ✅
-  console.log(user.roleName)    // ✅
+    console.log(user.createdAt)   // ✅
+    console.log(user.roleName)    // ✅
 })
 ```
 
@@ -171,7 +171,7 @@ users.forEach(user => {
 ```typescript
 // ❌ Bad - don't use camelCase in SQL
 const users = await query(
-  `SELECT userId, createdAt FROM users`  // Wrong!
+    `SELECT userId, createdAt FROM users`  // Wrong!
 )
 ```
 
@@ -181,8 +181,8 @@ const users = await query(
 // ❌ Bad - transformation is automatic
 const rawUsers = await query(`SELECT user_id, created_at FROM users`)
 const users = rawUsers.map(u => ({
-  userId: u.user_id,          // Don't do this!
-  createdAt: u.created_at     // Already transformed!
+    userId: u.user_id,          // Don't do this!
+    createdAt: u.created_at     // Already transformed!
 }))
 ```
 
@@ -192,15 +192,15 @@ const users = rawUsers.map(u => ({
 
 ```typescript
 export interface UserAuth {
-  id: string
-  email: string
-  name: string
-  roleId: number
-  createdAt: Date
-  updatedAt: Date
-  passwordHash: string
-  approvalStatus: "pending" | "approved"
-  roleName: UserRole
+    id: string
+    email: string
+    name: string
+    roleId: number
+    createdAt: Date
+    updatedAt: Date
+    passwordHash: string
+    approvalStatus: "pending" | "approved"
+    roleName: UserRole
 }
 ```
 
@@ -209,8 +209,8 @@ export interface UserAuth {
 ```typescript
 // Bad
 export interface UserAuth {
-  user_id: string      // Wrong!
-  created_at: Date     // Wrong!
+    user_id: string      // Wrong!
+    created_at: Date     // Wrong!
 }
 ```
 
@@ -220,10 +220,10 @@ The transformer also exports helper functions for manual use:
 
 ```typescript
 import {
-  snakeToCamel,
-  camelToSnake,
-  transformRowToCamel,
-  transformObjectToSnake
+    snakeToCamel,
+    camelToSnake,
+    transformRowToCamel,
+    transformObjectToSnake
 } from '@/lib/server/utils/dbTransformer'
 
 // Convert string
@@ -231,7 +231,7 @@ snakeToCamel('user_id')     // Returns: 'userId'
 camelToSnake('userId')      // Returns: 'user_id'
 
 // Transform objects
-const camelObj = transformRowToCamel({ user_id: '123', created_at: new Date() })
+const camelObj = transformRowToCamel({user_id: '123', created_at: new Date()})
 // Returns: { userId: '123', createdAt: Date }
 ```
 

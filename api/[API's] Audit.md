@@ -125,7 +125,11 @@ Required: Emergency Admin only
 
 ```json
 {
-  "logIds": [12345, 12346, 12347]
+  "logIds": [
+    12345,
+    12346,
+    12347
+  ]
 }
 ```
 
@@ -137,7 +141,11 @@ Required: Emergency Admin only
 {
   "success": true,
   "deleted": 3,
-  "logIds": [12345, 12346, 12347]
+  "logIds": [
+    12345,
+    12346,
+    12347
+  ]
 }
 ```
 
@@ -233,7 +241,7 @@ values:
 
 ```javascript
 const response = await fetch('/api/audit?limit=50&offset=0', {
-  credentials: 'include',
+    credentials: 'include',
 });
 const data = await response.json();
 console.log('Logs:', data.logs);
@@ -254,8 +262,8 @@ const data = await response.json();
 
 ```javascript
 await fetch(`/api/audit/${logId}`, {
-  method: 'DELETE',
-  credentials: 'include',
+    method: 'DELETE',
+    credentials: 'include',
 });
 ```
 

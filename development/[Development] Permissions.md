@@ -4,14 +4,15 @@ This document describes the permissions system used in the WESMUN NFC applicatio
 
 ## Overview
 
-The permissions system provides fine-grained access control for different user roles. Each role has a specific set of permissions that determine what actions they can perform in the application.
+The permissions system provides fine-grained access control for different user roles. Each role has a specific set of
+permissions that determine what actions they can perform in the application.
 
 ## Permission Types
 
 All available permissions are defined in the `Permission` type:
 
 ```typescript
-export type Permission = 
+export type Permission =
     | "canViewOwnProfile"
     | "canUpdateOwnProfile"
     | "canViewAllUsers"
@@ -33,15 +34,18 @@ export type Permission =
 ## Permission Definitions
 
 ### Profile Permissions
+
 - **canViewOwnProfile**: User can view their own profile details and related API reads
 - **canUpdateOwnProfile**: User can update their own profile fields (non-admin self-service edits only)
 
 ### User Management Permissions
+
 - **canViewAllUsers**: Can view the full users list and read other users' profiles (e.g., Users page, GET /api/users)
 - **canManageUsers**: Full user management actions (create, update, delete, bulk ops, role changes where allowed)
 - **canApproveUsers**: Can approve or reject pending users (Admin approval queue and related endpoints)
 
 ### Scanning & Tracking Permissions
+
 - **canSetBagsChecked**: Can mark bags as checked (set bags_checked to true)
 - **canUnsetBagsChecked**: Can unmark bags as checked (set bags_checked to false)
 - **canSetAttendance**: Can mark attendance as true (check-in scanning or manual check-in)
@@ -50,10 +54,12 @@ export type Permission =
 - **canUnsetFoodReceived**: Can unmark food as received (set received_food to false)
 
 ### Data Management Permissions
+
 - **canUpdateDiet**: Can modify user diet information (e.g., dietary preferences or needs data field)
 - **canUpdateAllergens**: Can modify user allergen information (medical/safety data field)
 
 ### System Permissions
+
 - **canViewAuditLogs**: Can read audit logs (Audit Logs page and /api/audit endpoints)
 - **canUpdateGlobalDayState**: Can update the global day state (day1, day2, day3, MUN-End) - admin only
 - **canViewStats**: Can view statistics dashboard (real-time attendance, bags, food distribution, scan frequency)
@@ -71,6 +77,7 @@ hasPermission(role: UserRole, permission: Permission): boolean
 Check if a specific role has a specific permission.
 
 **Example:**
+
 ```typescript
 if (hasPermission(user.role, "canViewAllUsers")) {
     // Show users list
@@ -87,6 +94,7 @@ hasAllPermissions(role: UserRole, permissions: Permission[]): boolean
 Check if a role has ANY or ALL of the specified permissions.
 
 **Examples:**
+
 ```typescript
 // Check if user can perform any user management action
 if (hasAnyPermission(role, ["canManageUsers", "canApproveUsers"])) {
@@ -107,9 +115,11 @@ canUpdateAttendance(role: UserRole, value: boolean): boolean
 canUpdateFoodReceived(role: UserRole, value: boolean): boolean
 ```
 
-Check if a role can update specific boolean fields to specific values. This enforces separate permissions for setting and unsetting values.
+Check if a role can update specific boolean fields to specific values. This enforces separate permissions for setting
+and unsetting values.
 
 **Examples:**
+
 ```typescript
 // Check if user can mark bags as checked
 if (canUpdateBagsChecked(role, true)) {
@@ -135,6 +145,7 @@ canUpdateProfileField(
 Centralized validator for all profile field updates.
 
 **Example:**
+
 ```typescript
 if (canUpdateProfileField(role, "diet")) {
     // Allow diet update
@@ -156,6 +167,7 @@ isAdminRole(role: UserRole): boolean
 ```
 
 **Examples:**
+
 ```typescript
 // Get all permissions for a role
 const permissions = getRolePermissions("security");
@@ -215,13 +227,13 @@ export function UserManagementPanel() {
     const userRole = session?.user?.role
 
     if (!userRole || !hasPermission(userRole, "canManageUsers")) {
-        return <div>"Access Denied"</div>
+        return <div>"Access Denied" < /div>
     }
 
     return (
         <div>
             {/* User management interface */}
-        </div>
+        < /div>
     )
 }
 ```

@@ -346,18 +346,18 @@ Both endpoints perform the same validations and return clear error messages:
 ```javascript
 // Regular users
 if (email.endsWith('@wesmun.com')) {
-  return {
-    success: false,
-    message: "wesmun.com emails not allowed. Use Team Members tab."
-  }
+    return {
+        success: false,
+        message: "wesmun.com emails not allowed. Use Team Members tab."
+    }
 }
 
 // Team members
 if (!email.endsWith('@wesmun.com')) {
-  return {
-    success: false,
-    message: "Only @wesmun.com emails allowed for team members"
-  }
+    return {
+        success: false,
+        message: "Only @wesmun.com emails allowed for team members"
+    }
 }
 ```
 
@@ -369,9 +369,21 @@ Both endpoints process all users and return individual results:
 {
   "success": true,
   "results": [
-    {"email": "valid1@example.com", "success": true, "user": {}},
-    {"email": "exists@example.com", "success": false, "message": "User already exists"},
-    {"email": "valid2@example.com", "success": true, "user": {}}
+    {
+      "email": "valid1@example.com",
+      "success": true,
+      "user": {}
+    },
+    {
+      "email": "exists@example.com",
+      "success": false,
+      "message": "User already exists"
+    },
+    {
+      "email": "valid2@example.com",
+      "success": true,
+      "user": {}
+    }
   ]
 }
 ```
@@ -411,21 +423,21 @@ Both endpoints process all users and return individual results:
 
 ```typescript
 const users = bulkData
-  .split("\n")
-  .filter(line => line.trim())
-  .map(line => {
-    const [email, name] = line.split(",").map(s => s.trim())
-    return {email, name}
-  })
+    .split("\n")
+    .filter(line => line.trim())
+    .map(line => {
+        const [email, name] = line.split(",").map(s => s.trim())
+        return {email, name}
+    })
 
 const invalidUsers: string[] = []
 users.forEach((u, idx) => {
-  // Reject wesmun emails
-  if (u.email.toLowerCase().endsWith("@wesmun.com")) {
-    invalidUsers.push(
-      `Row ${idx + 1}: wesmun.com emails not allowed. Use Team Members tab.`
-    )
-  }
+    // Reject wesmun emails
+    if (u.email.toLowerCase().endsWith("@wesmun.com")) {
+        invalidUsers.push(
+            `Row ${idx + 1}: wesmun.com emails not allowed. Use Team Members tab.`
+        )
+    }
 })
 ```
 
@@ -433,26 +445,26 @@ users.forEach((u, idx) => {
 
 ```typescript
 const users = bulkWesmunData
-  .split("\n")
-  .filter(line => line.trim())
-  .map(line => {
-    const [email, name, password] = line.split(",").map(s => s.trim())
-    return {email, name, password}
-  })
+    .split("\n")
+    .filter(line => line.trim())
+    .map(line => {
+        const [email, name, password] = line.split(",").map(s => s.trim())
+        return {email, name, password}
+    })
 
 const invalidUsers: string[] = []
 users.forEach((u, idx) => {
-  // Require wesmun emails
-  if (!u.email.toLowerCase().endsWith("@wesmun.com")) {
-    invalidUsers.push(
-      `Row ${idx + 1}: Only wesmun.com emails allowed for team members`
-    )
-  }
-  if (!u.password || u.password.length < 6) {
-    invalidUsers.push(
-      `Row ${idx + 1}: Password must be at least 6 characters`
-    )
-  }
+    // Require wesmun emails
+    if (!u.email.toLowerCase().endsWith("@wesmun.com")) {
+        invalidUsers.push(
+            `Row ${idx + 1}: Only wesmun.com emails allowed for team members`
+        )
+    }
+    if (!u.password || u.password.length < 6) {
+        invalidUsers.push(
+            `Row ${idx + 1}: Password must be at least 6 characters`
+        )
+    }
 })
 ```
 
