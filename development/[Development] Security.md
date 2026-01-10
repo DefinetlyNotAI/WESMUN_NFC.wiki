@@ -52,17 +52,17 @@ Status: "approved"  // can now login
 
 ### 2. Email Domain Restrictions
 
-**For Elevated Roles** (security, overseer, admin):
+**For Elevated Access Levels** (security, overseer, admin):
 
-- ✅ **@wesmun.com emails only** can have elevated roles
-- ✅ Validation at API level before role changes
+- ✅ **@wesmun.com emails only** can have elevated access levels
+- ✅ Validation at API level before access level changes
 - ✅ Database constraint prevents bypassing
 - ✅ Regular users can have any email domain
 
 ```typescript
-// Role changes restricted
+// Access level changes restricted
 if (!email.endsWith('@wesmun.com') && newRole !== 'user') {
-    throw new Error('Only @wesmun.com emails can have elevated roles');
+    throw new Error('Only @wesmun.com emails can have elevated access levels');
 }
 ```
 

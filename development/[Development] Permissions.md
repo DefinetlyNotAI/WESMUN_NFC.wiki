@@ -7,16 +7,22 @@ This document describes the permissions system used in the WESMUN NFC applicatio
 The permissions system provides fine-grained access control for different user roles. Each role has a specific set of
 permissions that determine what actions they can perform in the application.
 
+**Key Principle**: All authorization in the system is **permission-based**, not role-based. Never check roles directly
+in code - always use the provided helper functions.
+
 ## Permission Types
 
-All available permissions are defined in the `Permission` type:
+All available permissions are defined in the `Permission` type in `types/permissions.ts`:
 
 ```typescript
 export type Permission =
-    | "canViewOwnProfile"
-    | "canUpdateOwnProfile"
+    | "canViewAdminPanel"      // View permissions (pages/data reading)
     | "canViewAllUsers"
-    | "canSetBagsChecked"
+    | "canViewUsers"
+    | "canViewStats"
+    | "canViewAlerts"
+    | "canViewAuditLogs"
+    | "canSetBagsChecked"      // Action permissions (user metadata)
     | "canUnsetBagsChecked"
     | "canSetAttendance"
     | "canUnsetAttendance"
@@ -24,49 +30,57 @@ export type Permission =
     | "canUnsetFoodReceived"
     | "canUpdateDiet"
     | "canUpdateAllergens"
-    | "canManageUsers"
-    | "canViewAuditLogs"
+    | "canManageUsers"         // Administrative permissions
     | "canApproveUsers"
     | "canUpdateGlobalDayState"
-    | "canViewStats"
+    | "canModifyAuditLogs"
+    | "canModifyAlerts"
 ```
 
 ## Permission Definitions
 
-### Profile Permissions
+### View Permissions (Page Access & Data Reading)
 
-- **canViewOwnProfile**: User can view their own profile details and related API reads
-- **canUpdateOwnProfile**: User can update their own profile fields (non-admin self-service edits only)
+- **canViewAdminPanel**: Can access the admin panel page (`/admin`)
+- **canViewUsers**: Can access user data via scanning (scan page and NFC endpoints)
+- **canViewAllUsers**: Can view the full users list and access `/users` page at any time (also enables export)
+- **canViewStats**: Can view statistics dashboard (real-time attendance, bags, food distribution, scan frequency)
+- **canViewAlerts**: Can view security alerts from intelligent activity detection system
+- **canViewAuditLogs**: Can read audit logs (Audit Logs page and `/api/audit` endpoints)
 
-### User Management Permissions
+### Action Permissions (User Metadata Modification)
 
-- **canViewAllUsers**: Can view the full users list and read other users' profiles (e.g., Users page, GET /api/users)
-- **canManageUsers**: Full user management actions (create, update, delete, bulk ops, role changes where allowed)
-- **canApproveUsers**: Can approve or reject pending users (Admin approval queue and related endpoints)
-
-### Scanning & Tracking Permissions
-
-- **canSetBagsChecked**: Can mark bags as checked (set bags_checked to true)
-- **canUnsetBagsChecked**: Can unmark bags as checked (set bags_checked to false)
+- **canSetBagsChecked**: Can mark bags as checked (set `bags_checked` to `true`)
+- **canUnsetBagsChecked**: Can unmark bags as checked (set `bags_checked` to `false`)
 - **canSetAttendance**: Can mark attendance as true (check-in scanning or manual check-in)
 - **canUnsetAttendance**: Can mark attendance as false (check-out or undo check-in)
-- **canSetFoodReceived**: Can mark food as received (set received_food to true)
-- **canUnsetFoodReceived**: Can unmark food as received (set received_food to false)
-
-### Data Management Permissions
-
-- **canUpdateDiet**: Can modify user diet information (e.g., dietary preferences or needs data field)
+- **canSetFoodReceived**: Can mark food as received (set `received_food` to `true`)
+- **canUnsetFoodReceived**: Can unmark food as received (set `received_food` to `false`)
+- **canUpdateDiet**: Can modify user diet information (dietary preferences data field)
 - **canUpdateAllergens**: Can modify user allergen information (medical/safety data field)
 
-### System Permissions
+### Administrative Permissions (System State Modification)
 
-- **canViewAuditLogs**: Can read audit logs (Audit Logs page and /api/audit endpoints)
-- **canUpdateGlobalDayState**: Can update the global day state (day1, day2, day3, MUN-End) - admin only
-- **canViewStats**: Can view statistics dashboard (real-time attendance, bags, food distribution, scan frequency)
+- **canManageUsers**: Full user management actions (create, update, delete, bulk operations, role changes where allowed)
+- **canApproveUsers**: Can approve or reject pending users (Admin approval queue and related endpoints) - *Note: Currently defined but approval endpoints use `canManageUsers` instead*
+- **canUpdateGlobalDayState**: Can update the global day state (day1, day2, day3, MUN-End)
+- **canModifyAuditLogs**: Can modify or delete audit logs (not granted to any role by default)
+- **canModifyAlerts**: Can modify or delete alert logs (not granted to any role by default)
+
+## Role Permission Matrix
+
+The permissions for each role are defined in `lib/shared/data/permissions.ts`:
+
+| Role         | canViewAdminPanel | canViewAllUsers | canViewUsers | canManageUsers | canSetAttendance | canSetBagsChecked | canSetFoodReceived | canUpdateDiet | canViewStats | canViewAlerts | canViewAuditLogs | canUpdateGlobalDayState |
+|--------------|-------------------|-----------------|--------------|----------------|------------------|-------------------|--------------------|---------------|--------------|---------------|------------------|-------------------------|
+| **user**     | ❌                 | ❌               | ❌            | ❌              | ❌                | ❌                 | ❌                  | ❌             | ❌            | ❌             | ❌                | ❌                       |
+| **overseer** | ❌                 | ❌               | ✅            | ❌              | ❌                | ❌                 | ❌                  | ❌             | ❌            | ❌             | ❌                | ❌                       |
+| **security** | ❌                 | ❌               | ✅            | ❌              | ✅                | ✅                 | ✅                  | ✅             | ❌            | ❌             | ❌                | ❌                       |
+| **admin**    | ✅                 | ✅               | ✅            | ✅              | ✅                | ✅                 | ✅                  | ✅             | ✅            | ✅             | ❌                | ✅                       |
 
 ## Helper Functions
 
-The permissions system provides several helper functions for checking permissions:
+The permissions system provides several helper functions in `lib/shared/utils/permissions.ts`:
 
 ### Basic Permission Check
 
@@ -84,39 +98,16 @@ if (hasPermission(user.role, "canViewAllUsers")) {
 }
 ```
 
-### Multiple Permission Checks
-
-```
-hasAnyPermission(role: UserRole, permissions: Permission[]): boolean
-hasAllPermissions(role: UserRole, permissions: Permission[]): boolean
-```
-
-Check if a role has ANY or ALL of the specified permissions.
-
-**Examples:**
-
-```typescript
-// Check if user can perform any user management action
-if (hasAnyPermission(role, ["canManageUsers", "canApproveUsers"])) {
-    // Show admin panel
-}
-
-// Check if user has all required permissions
-if (hasAllPermissions(role, ["canViewAllUsers", "canManageUsers"])) {
-    // Show advanced user management features
-}
-```
-
-### Field-Specific Updates
+### Field-Specific Update Checks
 
 ```
 canUpdateBagsChecked(role: UserRole, value: boolean): boolean
 canUpdateAttendance(role: UserRole, value: boolean): boolean
 canUpdateFoodReceived(role: UserRole, value: boolean): boolean
+canUpdateField(role: UserRole, field: "diet" | "allergens"): boolean
 ```
 
-Check if a role can update specific boolean fields to specific values. This enforces separate permissions for setting
-and unsetting values.
+Check if a role can update specific fields. For boolean fields, this enforces separate permissions for setting and unsetting values.
 
 **Examples:**
 
@@ -130,130 +121,247 @@ if (canUpdateBagsChecked(role, true)) {
 if (canUpdateBagsChecked(role, false)) {
     // Allow unmarking bags
 }
+
+// Check diet/allergen update permissions
+if (canUpdateField(role, "diet")) {
+    // Allow diet update
+}
 ```
 
-### Profile Field Updates
+### Utility Functions
 
 ```
-canUpdateProfileField(
-    role: UserRole,
-    field: "diet" | "allergens" | "bagsChecked" | "attendance" | "receivedFood",
-    newValue?: boolean
-): boolean
+isProtectedRole(role: UserRole): boolean
 ```
 
-Centralized validator for all profile field updates.
+Check if a user with the given role is protected from deletion in bulk operations. Protected users include those with elevated permissions (admin, security, overseer).
 
 **Example:**
 
 ```typescript
-if (canUpdateProfileField(role, "diet")) {
-    // Allow diet update
-}
-
-if (canUpdateProfileField(role, "attendance", true)) {
-    // Allow marking attendance
-}
-```
-
-### Convenience Functions
-
-```
-getRolePermissions(role: UserRole): Record<Permission, boolean>
-getEnabledPermissions(role: UserRole): Permission[]
-canPerformUserManagement(role: UserRole): boolean
-canPerformScanActions(role: UserRole): boolean
-isAdminRole(role: UserRole): boolean
-```
-
-**Examples:**
-
-```typescript
-// Get all permissions for a role
-const permissions = getRolePermissions("security");
-
-// Get list of enabled permissions
-const enabled = getEnabledPermissions("admin");
-// Returns: ["canViewOwnProfile", "canUpdateOwnProfile", ...]
-
-// Check if user can perform scanning actions
-if (canPerformScanActions(role)) {
-    // Show scanner interface
-}
-
-// Check if user is admin
-if (isAdminRole(role)) {
-    // Show admin-only features
+if (isProtectedRole(user.role)) {
+    // Cannot be bulk deleted
 }
 ```
 
 ## Usage in API Routes
 
 ```typescript
-import {hasPermission, canUpdateAttendance} from "@/types"
+import {hasPermission} from "@/lib/shared/utils/permissions"
+import {getCurrentUser} from "@/lib/shared/utils/session"
+import {NextResponse} from "next/server"
 
-export async function POST(req: Request) {
-    const session = await getServerSession(authOptions)
-    if (!session?.user?.role) {
+export async function GET(request: Request) {
+    const user = await getCurrentUser()
+    
+    if (!user) {
         return NextResponse.json({error: "Unauthorized"}, {status: 401})
     }
 
     // Check specific permission
-    if (!hasPermission(session.user.role, "canViewAllUsers")) {
+    if (!hasPermission(user.role, "canViewAllUsers")) {
         return NextResponse.json({error: "Forbidden"}, {status: 403})
-    }
-
-    // Check field update permission
-    const {attendance} = await req.json()
-    if (attendance !== undefined) {
-        if (!canUpdateAttendance(session.user.role, attendance)) {
-            return NextResponse.json({error: "Insufficient permissions"}, {status: 403})
-        }
     }
 
     // Proceed with action...
 }
 ```
 
-## Usage in Components
+## Usage in Pages (Server Components)
 
-```typescript
+```tsx
+import {redirect} from "next/navigation"
+import {hasPermission} from "@/lib/shared/utils/permissions"
+import {getCurrentUser} from "@/lib/shared/utils/session"
+
+export default async function AdminPage() {
+    const user = await getCurrentUser()
+
+    if (!user) {
+        redirect("/auth/signin")
+    }
+
+    // Check permission instead of role
+    if (!hasPermission(user.role, "canViewAdminPanel")) {
+        redirect("/")
+    }
+
+    return <AdminPanel />
+}
+```
+
+## Usage in Client Components
+
+```tsx
 "use client"
-import {hasPermission} from "@/types"
+import {hasPermission, canUpdateBagsChecked} from "@/lib/shared/utils/permissions"
 import {useSession} from "next-auth/react"
 
-export function UserManagementPanel() {
+export function ScannerInterface() {
     const {data: session} = useSession()
     const userRole = session?.user?.role
 
-    if (!userRole || !hasPermission(userRole, "canManageUsers")) {
-        return <div>"Access Denied" < /div>
-    }
+    if (!userRole) return null
+
+    const canSetBags = canUpdateBagsChecked(userRole, true)
+    const canUnsetBags = canUpdateBagsChecked(userRole, false)
 
     return (
         <div>
-            {/* User management interface */}
-        < /div>
+            {canSetBags && <button>Mark Bags Checked</button>}
+            {canUnsetBags && <button>Unmark Bags</button>}
+        </div>
     )
 }
+```
+
+## Current Implementation: API Routes & Page Permissions
+
+This section documents the actual permission requirements for all pages and API endpoints in the system.
+
+### Pages
+
+| Page Path     | Required Permission                                                            | Description                                         |
+|---------------|--------------------------------------------------------------------------------|-----------------------------------------------------|
+| `/admin`      | `canViewAdminPanel` + `canViewAllUsers` + `canApproveUsers` + `canManageUsers` | Admin panel with user management and approval queue |
+| `/users`      | `canViewAllUsers`                                                              | Full users list view and management                 |
+| `/scan`       | `canViewUsers`                                                                 | Scanner interface for NFC scanning                  |
+| `/nfc/[uuid]` | `canViewUsers`                                                                 | Individual NFC scan result view                     |
+| `/stats`      | `canViewStats`                                                                 | Statistics dashboard                                |
+| `/alerts`     | `canViewAlerts`                                                                | Security alerts view                                |
+| `/audit`      | `canViewAuditLogs`                                                             | Audit logs viewer                                   |
+
+**Note**: The admin page requires multiple permissions because the AdminPanel component uses various APIs that each have their own permission requirements.
+
+### API Endpoints
+
+#### User Management APIs
+
+| Endpoint                          | Method   | Required Permission(s)                     | Description                                            |
+|-----------------------------------|----------|--------------------------------------------|--------------------------------------------------------|
+| `/api/users/get`                  | GET      | `canViewAllUsers`                          | Get all users with profiles                            |
+| `/api/users/export`               | GET/POST | `canViewAllUsers`                          | Export user data as CSV/PDF                            |
+| `/api/users/bulk/update`          | PATCH    | `canManageUsers` + field-level permissions | Bulk update user profiles/roles (validates each field) |
+| `/api/users/bulk/delete`          | POST     | `canManageUsers`                           | Bulk delete users (with role protection)               |
+| `/api/users/create/[userId]`      | PATCH    | `canManageUsers`                           | Update individual user data                            |
+| `/api/users/create/dataOnly`      | POST     | `canManageUsers`                           | Create user data without auth                          |
+| `/api/users/create/users/bulk`    | POST     | `canManageUsers`                           | Bulk create users                                      |
+| `/api/users/create/dataOnly/bulk` | POST     | `canManageUsers`                           | Bulk create user data                                  |
+
+#### Admin APIs
+
+| Endpoint                 | Method | Required Permission(s) | Description                    |
+|--------------------------|--------|------------------------|--------------------------------|
+| `/api/admin/getPending`  | GET    | `canApproveUsers`      | Get pending user approvals     |
+| `/api/admin/approveUser` | POST   | `canApproveUsers`      | Approve or reject pending user |
+
+#### NFC/Scanning APIs
+
+| Endpoint          | Method | Required Permission(s) | Description                                     |
+|-------------------|--------|------------------------|-------------------------------------------------|
+| `/api/nfc/[uuid]` | GET    | `canViewUsers`         | Get user data by NFC UUID (scans automatically) |
+| `/api/nfc/link`   | POST   | `canManageUsers`       | Create NFC link for user                        |
+
+
+#### Stats & Monitoring APIs
+
+| Endpoint          | Method | Required Permission(s) | Description         |
+|-------------------|--------|------------------------|---------------------|
+| `/api/get/stats`  | GET    | `canViewStats`         | Get statistics data |
+| `/api/get/alerts` | GET    | `canViewAlerts`        | Get security alerts |
+
+#### Audit APIs
+
+| Endpoint                | Method | Required Permission(s) | Description                 |
+|-------------------------|--------|------------------------|-----------------------------|
+| `/api/audit`            | GET    | `canViewAuditLogs`     | Get audit logs with filters |
+| `/api/audit/[id]`       | DELETE | `canModifyAuditLogs`   | Delete single audit log     |
+| `/api/audit/bulkDelete` | DELETE | `canModifyAuditLogs`   | Bulk delete audit logs      |
+
+#### Day System APIs
+
+| Endpoint                            | Method | Required Permission(s)    | Description                  |
+|-------------------------------------|--------|---------------------------|------------------------------|
+| `/api/daySystem/globalState/get`    | GET    | Authenticated only        | Get current global day state |
+| `/api/daySystem/globalState/update` | PATCH  | `canUpdateGlobalDayState` | Update global day state      |
+
+#### Auth APIs
+
+| Endpoint                 | Method | Required Permission(s) | Description           |
+|--------------------------|--------|------------------------|-----------------------|
+| `/api/auth/login`        | POST   | None (public)          | User login            |
+| `/api/auth/register`     | POST   | None (public)          | User registration     |
+| `/api/auth/logout`       | POST   | Authenticated only     | User logout           |
+| `/api/auth/validateUser` | POST   | Authenticated only     | Validate user session |
+| `/api/auth/csrf`         | GET    | None (public)          | Get CSRF token        |
+
+### Field-Level Permissions (Used in Client Components)
+
+When updating user profiles, client components check fine-grained permissions:
+
+| Field           | Set Permission       | Unset Permission       | Notes                                       |
+|-----------------|----------------------|------------------------|---------------------------------------------|
+| `bags_checked`  | `canSetBagsChecked`  | `canUnsetBagsChecked`  | Security can set/unset, admin can set/unset |
+| `attendance`    | `canSetAttendance`   | `canUnsetAttendance`   | Security can set/unset, admin can set/unset |
+| `received_food` | `canSetFoodReceived` | `canUnsetFoodReceived` | Security can set only, admin can set/unset  |
+| `diet`          | `canUpdateDiet`      | `canUpdateDiet`        | Security and admin can update               |
+| `allergens`     | `canUpdateAllergens` | `canUpdateAllergens`   | Admin only can update                       |
+
+**Implementation Location**: These checks are performed in:
+- Client: `components/nfc/nfcScanView.tsx` 
+- Server: `app/api/users/bulk/update/route.ts`
+
+### Permission Check Patterns
+
+#### Server-Side (API Routes)
+```typescript
+const user = await getCurrentUser()
+if (!user) {
+    return NextResponse.json({error: "Unauthorized"}, {status: 401})
+}
+if (!hasPermission(user.role, "canViewAllUsers")) {
+    return NextResponse.json({error: "Forbidden"}, {status: 403})
+}
+```
+
+#### Server-Side (Pages)
+```typescript
+const user = await getCurrentUser()
+if (!user) {
+    redirect("/auth/signin")
+}
+if (!hasPermission(user.role, "canViewAdminPanel")) {
+    redirect("/")
+}
+```
+
+#### Client-Side (React Components)
+```typescript
+const canSetBags = canUpdateBagsChecked(userRole as UserRole, true)
+const canUnsetBags = canUpdateBagsChecked(userRole as UserRole, false)
+const canUpdateDiet = hasPermission(userRole as UserRole, "canUpdateDiet")
 ```
 
 ## Adding New Permissions
 
 To add a new permission:
 
-1. **Update the Permission type** in `lib/shared/data/permissions.ts`:
+1. **Update the Permission type** in `types/permissions.ts`:
    ```typescript
    export type Permission = 
-       | "canViewOwnProfile"
+       | "canViewAdminPanel"
        // ... existing permissions
        | "canNewPermission"  // Add here
    ```
 
-2. **Add the permission to all roles** in the PERMISSIONS object:
+2. **Add the permission to all roles** in `lib/shared/data/permissions.ts`:
    ```typescript
-   export const PERMISSIONS = {
+   export const PERMISSIONS: Record<UserRole, PermissionConfig> = {
        user: {
+           // ... existing permissions
+           canNewPermission: false,
+       },
+       overseer: {
            // ... existing permissions
            canNewPermission: false,
        },
@@ -261,18 +369,33 @@ To add a new permission:
            // ... existing permissions
            canNewPermission: false,
        },
-       // ... etc for all roles
+       admin: {
+           // ... existing permissions
+           canNewPermission: true,  // Grant to admin
+       },
    }
    ```
 
-3. **Document the permission** in the permission meanings section
+3. **Document the permission** in the JSDoc comment at the top of `lib/shared/data/permissions.ts`:
+   ```typescript
+   /**
+    * ## Permission meanings (applies across all roles):
+    * ...
+    * - canNewPermission: Description of what this permission allows
+    */
+   ```
 
 4. **Use the permission** in your code:
    ```typescript
-   if (hasPermission(role, "canNewPermission")) {
+   if (hasPermission(user.role, "canNewPermission")) {
        // Execute action
    }
    ```
+
+5. **Update this documentation** to reflect the new permission in:
+   - Permission Definitions section
+   - Role Permission Matrix
+   - API/Page permissions table (if applicable)
 
 ## Best Practices
 
@@ -285,9 +408,11 @@ To add a new permission:
 
 ## Security Notes
 
+- **All authorization is permission-based** - No role-only checks exist in the system
 - All permissions are checked server-side in API routes
 - Client-side permission checks are only for UI rendering
+- Never check roles directly - always use `hasPermission()` or related helper functions
 - Never trust client-provided role information
 - Always validate permissions on every API request
-- Permissions are immutable once assigned to a role (require code changes to modify)
-
+- Permissions are defined per role in the PERMISSIONS configuration
+- Each role can have any combination of permissions - make no assumptions about which roles have which permissions

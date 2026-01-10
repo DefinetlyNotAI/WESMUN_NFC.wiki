@@ -70,32 +70,6 @@ includes:
 
 ---
 
-## User Roles
-
-| Role                | Description          | Key Permissions                   |
-|---------------------|----------------------|-----------------------------------|
-| **user**            | Conference delegate  | Data Only User                    |
-| **security**        | Security personnel   | Scan, check bags, mark attendance |
-| **overseer**        | Observer             | Read-only access                  |
-| **admin**           | System administrator | Full user management              |
-| **Emergency Admin** | Super admin          | Audit log access                  |
-
----
-
-## Common Permissions
-
-| Permission            | Security | Overseer | Admin           |
-|-----------------------|----------|----------|-----------------|
-| View all users        | ✅        | ✅        | ✅               |
-| Update bags_checked   | ✅        | ❌        | ✅               |
-| Update attendance     | ✅        | ❌        | ✅               |
-| Update diet/allergens | ✅        | ❌        | ✅               |
-| Create/delete users   | ❌        | ❌        | ✅               |
-| Approve users         | ❌        | ❌        | ✅               |
-| View audit logs       | ❌        | ❌        | Emergency Admin |
-
----
-
 ## Data Models
 
 ### Core Tables
