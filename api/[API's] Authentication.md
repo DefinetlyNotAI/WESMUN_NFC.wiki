@@ -569,13 +569,13 @@ Recommended client error handling:
 
 ## Permission Requirements Summary
 
-| Endpoint | Permission | Rate Limited | CSRF |
-|----------|-----------|--------------|------|
-| `POST /api/auth/register` | None | Yes (5/hour) | No |
-| `POST /api/auth/login` | None | Yes (10/15min) | No |
-| `POST /api/auth/logout` | Authenticated | No | No |
-| `POST /api/auth/validateUser` | Authenticated | No | No |
-| `GET /api/auth/csrf` | None | No | No |
+| Endpoint                      | Permission    | Rate Limited   | CSRF |
+|-------------------------------|---------------|----------------|------|
+| `POST /api/auth/register`     | None          | Yes (5/hour)   | No   |
+| `POST /api/auth/login`        | None          | Yes (10/15min) | No   |
+| `POST /api/auth/logout`       | Authenticated | No             | No   |
+| `POST /api/auth/validateUser` | Authenticated | No             | No   |
+| `GET /api/auth/csrf`          | None          | No             | No   |
 
 **Note:** Login and registration endpoints are public but rate-limited to prevent abuse.
 

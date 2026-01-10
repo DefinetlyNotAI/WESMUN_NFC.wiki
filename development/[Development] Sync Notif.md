@@ -148,14 +148,14 @@ This ensures notifications **only appear when OTHER users change data**, not whe
 
 ### Enable Sync on a Page
 
-```typescript
+```tsx
 // app/admin/page.tsx
 import {SyncProvider} from "@/components/syncProvider";
 
 export default async function AdminPage() {
     return (
         <SyncProvider enabled = {true} >
-            <AdminPanel / >
+            <AdminPanel />
             </SyncProvider>
     );
 }

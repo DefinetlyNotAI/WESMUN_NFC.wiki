@@ -22,6 +22,10 @@ includes:
 
 **Total: 21 API endpoints**
 
+In depth wiki pages for each section can be found linked below.
+
+> Note: Emergency admin users bypass all permission checks automatically. See [Emergency Admin Bypass](development/%5BDevelopment%5D%20Emergency%20Admin%20Bypass.md) for details.
+
 ### Authentication (4 endpoints)
 
 > In depth wiki page can be found [here](api/%5BAPI's%5D%20Authentication.md)
