@@ -98,9 +98,9 @@ Max:     300 seconds (5 minutes)
 
 // ✅ WITH updateLocalVersion:
 const handleUpdate = async () => {
-  await updateUser(data);
-  await updateLocalVersion(); // Sync local version with server
-  // Next poll won't show notification!
+    await updateUser(data);
+    await updateLocalVersion(); // Sync local version with server
+    // Next poll won't show notification!
 };
 ```
 
@@ -150,14 +150,14 @@ This ensures notifications **only appear when OTHER users change data**, not whe
 
 ```typescript
 // app/admin/page.tsx
-import { SyncProvider } from "@/components/syncProvider";
+import {SyncProvider} from "@/components/syncProvider";
 
 export default async function AdminPage() {
-  return (
-    <SyncProvider enabled={true}>
-      <AdminPanel />
-    </SyncProvider>
-  );
+    return (
+        <SyncProvider enabled = {true} >
+            <AdminPanel / >
+            </SyncProvider>
+    );
 }
 ```
 
@@ -165,22 +165,22 @@ export default async function AdminPage() {
 
 ```typescript
 // components/admin/adminPanel.tsx
-import { useSync } from "@/components/syncProvider";
+import {useSync} from "@/components/syncProvider";
 
 export function AdminPanel() {
-  const { updateLocalVersion } = useSync();
+    const {updateLocalVersion} = useSync();
 
-  const handleUpdate = async () => {
-    await fetch('/api/users/123', {
-      method: 'PATCH',
-      body: JSON.stringify({ name: 'New Name' }),
-    });
-    
-    await fetchUsers(); // Refresh UI
-    await updateLocalVersion(); // ✅ Prevent false positive
-  };
+    const handleUpdate = async () => {
+        await fetch('/api/users/123', {
+            method: 'PATCH',
+            body: JSON.stringify({name: 'New Name'}),
+        });
 
-  return <div>"..."</div>;
+        await fetchUsers(); // Refresh UI
+        await updateLocalVersion(); // ✅ Prevent false positive
+    };
+
+    return <div>"..." < /div>;
 }
 ```
 
@@ -218,7 +218,6 @@ All components that perform mutations call `updateLocalVersion()` to prevent fal
 ### NFC Components
 
 - ✅ `nfcScanView.tsx` - Attendance/bags/food updates
-- ✅ `nfcScanViewDayBased.tsx` - Day-based record updates
 
 ---
 
@@ -273,9 +272,9 @@ The client ignores version `"0"` to prevent false positives during errors or whe
 
 ```typescript
 const handleUpdate = async () => {
-  await fetch('/api/endpoint', { method: 'PATCH', ... });
-  await refreshData();
-  await updateLocalVersion(); // ← Add this!
+    await fetch('/api/endpoint', {method: 'PATCH', ...});
+    await refreshData();
+    await updateLocalVersion(); // ← Add this!
 };
 ```
 

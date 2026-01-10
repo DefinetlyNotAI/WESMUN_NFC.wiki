@@ -214,27 +214,6 @@ export interface UserAuth {
 }
 ```
 
-## Helper Functions (Available but Optional)
-
-The transformer also exports helper functions for manual use:
-
-```typescript
-import {
-    snakeToCamel,
-    camelToSnake,
-    transformRowToCamel,
-    transformObjectToSnake
-} from '@/lib/server/utils/dbTransformer'
-
-// Convert string
-snakeToCamel('user_id')     // Returns: 'userId'
-camelToSnake('userId')      // Returns: 'user_id'
-
-// Transform objects
-const camelObj = transformRowToCamel({user_id: '123', created_at: new Date()})
-// Returns: { userId: '123', createdAt: Date }
-```
-
 ## Best Practices
 
 1. **Always write SQL in snake_case** - Follow PostgreSQL conventions
