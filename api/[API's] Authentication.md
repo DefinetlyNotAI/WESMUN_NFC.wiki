@@ -2,171 +2,266 @@
 
 This document covers all authentication-related API endpoints.
 
+**Last Updated:** January 10, 2026
+
+---
+
+## Table of Contents
+
+1. [POST /api/auth/register](#post-apiauthregister) - Register new user
+2. [POST /api/auth/login](#post-apiauthlogin) - Login user
+3. [POST /api/auth/logout](#post-apiauthlogout) - Logout user
+4. [POST /api/auth/validateUser](#post-apiauthvalidateuser) - Validate session
+5. [GET /api/auth/csrf](#get-apiauthcsrf) - Get CSRF token
+
+---
+
+## POST /api/auth/register
+
+Registers a new user account (pending approval).
+
+### Authentication
+
+- **Required:** No (public endpoint)
+- **Rate Limiting:** 5 attempts per IP per hour
+
+### Request
+
+**Headers:**
+```
+Content-Type: application/json
+```
+
+**Body:**
+```json
+{
+  "email": "user@example.com",
+  "name": "John Doe",
+  "password": "securepassword123"
+}
+```
+
+**Fields:**
+- `email` (string, required): User's email address (must not be @wesmun.com)
+- `name` (string, required): User's full name
+- `password` (string, required): Password (minimum 6 characters)
+
+### Response
+
+**Success (201 Created):**
+```json
+{
+  "success": true,
+  "message": "Registration successful. Please wait for admin approval.",
+  "userId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+**Error (400 Bad Request) - Invalid Email:**
+```json
+{
+  "error": "Invalid email address"
+}
+```
+
+**Error (400 Bad Request) - Wesmun Email:**
+```json
+{
+  "error": "Wesmun email addresses cannot register through this endpoint"
+}
+```
+
+**Error (400 Bad Request) - Password Too Short:**
+```json
+{
+  "error": "Password must be at least 6 characters"
+}
+```
+
+**Error (409 Conflict) - Email Exists:**
+```json
+{
+  "error": "Email already registered"
+}
+```
+
+**Error (429 Too Many Requests):**
+```json
+{
+  "error": "Too many registration attempts. Please try again later."
+}
+```
+
+### Implementation Details
+
+- **File:** `app/api/auth/register/route.ts`
+- **Permission:** Public endpoint
+- **Rate Limit:** 5 attempts per IP per hour (tracked in memory)
+- **Status:** Created with `approval_status = 'pending'`
+- **Role:** Always assigned role 'user'
+- **Password:** Hashed with bcrypt before storage
+
+### Notes
+
+- User cannot log in until approved by admin
+- @wesmun.com emails must use admin creation endpoint
+- Registration does not create profile or NFC link (created after approval)
+- Email uniqueness enforced at database level
+- Password strength requirements: minimum 6 characters
+- Rate limiting prevents abuse
+
 ---
 
 ## POST /api/auth/login
 
 Authenticates a user and creates a session.
 
+### Authentication
+
+- **Required:** No (public endpoint)
+- **Rate Limiting:** 10 attempts per IP per 15 minutes
+
 ### Request
 
 **Headers:**
-
 ```
 Content-Type: application/json
 ```
 
 **Body:**
-
 ```json
 {
-  "email": "user@example.com",
-  "password": "securepassword"
+  "email": "user@wesmun.com",
+  "password": "password123"
 }
 ```
 
-**Parameters:**
-
+**Fields:**
 - `email` (string, required): User's email address
 - `password` (string, required): User's password
 
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
   "success": true,
+  "token": "session-token-here",
   "message": "Login successful",
   "user": {
-    "id": "123",
-    "email": "user@example.com",
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "user@wesmun.com",
     "name": "John Doe",
-    "role": "user"
+    "role": "security"
   }
 }
 ```
 
-**Error (401 Unauthorized):**
+**Success (200 OK) - Emergency Admin:**
+```json
+{
+  "success": true,
+  "token": "session-token-here",
+  "message": "Emergency admin login successful",
+  "user": {
+    "id": "admin-id",
+    "email": "admin@wesmun.com",
+    "name": "Emergency Admin",
+    "role": "admin"
+  }
+}
+```
 
+**Error (400 Bad Request) - Data-Only Account:**
+```json
+{
+  "error": "Data-only accounts cannot sign in. Please contact your administrator."
+}
+```
+
+**Error (401 Unauthorized) - Invalid Credentials:**
 ```json
 {
   "error": "Invalid email or password"
 }
 ```
 
-**Error (400 Bad Request):**
-
+**Error (403 Forbidden) - Not Approved:**
 ```json
 {
-  "error": "Email and password are required"
+  "error": "Account pending approval"
 }
 ```
 
-### Notes
+**Error (403 Forbidden) - Rejected:**
+```json
+{
+  "error": "Account has been rejected"
+}
+```
 
-- Sets an HTTP-only session cookie (`session_token`) that expires in 3 days
-- Cookie is secure in production (HTTPS only)
-- IP address is logged for rate limiting and audit purposes
-- Failed login attempts are rate-limited per IP address
-- **Audit Log**: Creates `user_login` entry with user's name, email, role, and IP address
+**Error (429 Too Many Requests):**
+```json
+{
+  "error": "Too many login attempts. Please try again later."
+}
+```
 
 ### Implementation Details
 
-- Session token is generated using secure random bytes
-- Password verification uses hashing
-- User approval status must be "approved" to login
-- Automatically creates audit log entry for login attempts
+- **File:** `lib/server/utils/auth.ts` (loginUser function)
+- **Called From:** `app/api/auth/login/route.ts`
+- **Permission:** Public endpoint
+- **Rate Limit:** 10 attempts per IP per 15 minutes
+- **Emergency Admin:** Checked first before normal authentication
+- **Session:** 30-day expiration (configurable)
+- **Audit Log:** Creates login entry (normal or emergency_admin_login)
 
----
+### Emergency Admin Flow
 
-## POST /api/auth/register
+1. Check if credentials match `EMERGENCY_ADMIN_USERNAME` and `EMERGENCY_ADMIN_PASSWORD`
+2. If yes, create/retrieve admin account with role_id 4
+3. Create session and return success
+4. Log as `emergency_admin_login` action
 
-Registers a new user account (requires approval before login).
+### Normal Login Flow
 
-### Request
-
-**Headers:**
-
-```
-Content-Type: application/json
-```
-
-**Body:**
-
-```json
-{
-  "email": "newuser@example.com",
-  "password": "securepassword123",
-  "name": "Jane Smith"
-}
-```
-
-**Parameters:**
-
-- `email` (string, required): User's email address (must be unique)
-- `password` (string, required): User's password (minimum 8 characters)
-- `name` (string, required): User's full name
-
-### Response
-
-**Success (200 OK):**
-
-```json
-{
-  "success": true,
-  "message": "Registration successful. Please wait for admin approval."
-}
-```
-
-**Error (400 Bad Request):**
-
-```json
-{
-  "error": "Password must be at least 8 characters long"
-}
-```
-
-```json
-{
-  "error": "Email already exists"
-}
-```
+1. Validate email is @wesmun.com domain
+2. Check user exists and retrieve password hash
+3. Verify password with bcrypt
+4. Check approval_status is 'approved'
+5. Create session token
+6. Return user data and token
 
 ### Notes
 
-- New users are created with `approval_status: "pending"`
-- Password is hashed before storage
-- User cannot log in until approved by an admin
-- Default role is "user"
-- Email must be unique across all users
-- **Audit Log**: Creates `user_register` entry with email, name, approval status, IP address, and user agent
-
-### Password Requirements
-
-- Minimum length: 8 characters
-- No maximum length (reasonable limits enforced by database)
+- Emergency admin credentials bypass normal approval flow
+- Data-only accounts (no password) cannot log in
+- Non-wesmun emails cannot log in (they are data-only)
+- Session token set as httpOnly cookie
+- Approval status checked after password verification
+- Rate limiting per IP address
 
 ---
 
 ## POST /api/auth/logout
 
-Logs out the current user and invalidates the session.
+Invalidates the current session.
+
+### Authentication
+
+- **Required:** Yes
 
 ### Request
 
 **Headers:**
-
 ```
 Cookie: session_token=<token>
 ```
 
-**Body:** None
-
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
   "success": true,
@@ -174,32 +269,40 @@ Cookie: session_token=<token>
 }
 ```
 
-**Error (500 Internal Server Error):**
-
+**Error (401 Unauthorized):**
 ```json
 {
-  "error": "Internal server error"
+  "error": "Not authenticated"
 }
 ```
 
+### Implementation Details
+
+- **File:** `app/api/auth/logout/route.ts`
+- **Permission:** Authenticated users only
+- **Action:** Deletes session from database
+- **Cookie:** Cleared via Set-Cookie with max-age=0
+
 ### Notes
 
-- Deletes the session from the database
-- Clears the session cookie from the browser
-- Safe to call even if session is already invalid
-- Does not require valid session to execute (no 401 errors)
-- **Audit Log**: Creates `user_logout` entry with user's name, email, IP address, and user agent
+- Session token immediately invalidated
+- Cookie cleared on client side
+- User must log in again to access protected resources
+- No audit log created for logout
 
 ---
 
-## GET /api/auth/validate
+## POST /api/auth/validateUser
 
-Validates the current session and returns user information.
+Validates current session and returns user information.
+
+### Authentication
+
+- **Required:** Yes
 
 ### Request
 
 **Headers:**
-
 ```
 Cookie: session_token=<token>
 ```
@@ -207,252 +310,272 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
-  "user": {
-    "id": "123",
-    "email": "user@example.com",
-    "name": "John Doe",
-    "role": "user",
-    "image": null
-  }
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "user@wesmun.com",
+  "name": "John Doe",
+  "role": "security",
+  "image": null,
+  "createdAt": "2024-01-15T10:30:00Z",
+  "approvalStatus": "approved"
 }
 ```
 
 **Error (401 Unauthorized):**
-
 ```json
 {
-  "error": "Not authenticated"
+  "error": "Unauthorized"
 }
 ```
+
+### Implementation Details
+
+- **File:** `app/api/auth/validateUser/route.ts`
+- **Permission:** Authenticated users only
+- **Source:** Uses `getCurrentUser()` helper
+- **Session Check:** Validates session token from cookie
 
 ### Notes
 
-- Used to verify session validity on protected pages
-- Returns full user profile information
-- Session must be valid and not expired
-- User must have approval status "approved"
+- Used by client to check if session is still valid
+- Returns current user data
+- Called on app initialization
+- No session refresh/extension
+- Useful for role-based UI rendering
 
 ---
 
-## POST /api/auth/validate
+## GET /api/auth/csrf
 
-Alternative validation endpoint that accepts token in request body.
+Gets a CSRF token for protected operations.
+
+### Authentication
+
+- **Required:** No (public endpoint)
 
 ### Request
 
-**Headers:**
-
-```
-Content-Type: application/json
-```
-
-**Body:**
-
-```json
-{
-  "token": "session_token_value"
-}
-```
+**Headers:** None required
 
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
-  "id": "123",
-  "email": "user@example.com",
-  "name": "John Doe",
-  "role": "user",
-  "image": null
+  "token": "csrf-token-here"
 }
 ```
 
-**Error (401 Unauthorized):**
+### Implementation Details
 
-```json
-{
-  "error": "Invalid session"
-}
-```
-
-```json
-{
-  "error": "No token provided"
-}
-```
+- **File:** `app/api/auth/csrf/route.ts`
+- **Permission:** Public endpoint
+- **Token:** Cryptographically random
+- **Storage:** Stored in httpOnly cookie
+- **Validation:** Server-side on protected endpoints
 
 ### Notes
 
-- Primarily used for programmatic session validation
-- Less common than GET endpoint
-- Token must be valid and not expired
+- CSRF token required for all mutation operations (POST, PATCH, DELETE)
+- Token must be sent in `X-CSRF-Token` header
+- Token stored in cookie `csrf_token`
+- New token generated on each request
+- Prevents cross-site request forgery attacks
 
 ---
 
 ## Session Management
 
-### Session Token Format
+### Session Token
 
-- Cryptographically secure random string
-- Stored as HTTP-only cookie
-- Valid for 3 days from creation
-- Automatically renewed on activity
+- **Storage:** httpOnly, secure cookie
+- **Name:** `session_token`
+- **Expiration:** 30 days from creation
+- **Security:** httpOnly, sameSite=strict, secure (in production)
+
+### Session Table
+
+Sessions stored in database with:
+- `token` - Unique session identifier
+- `user_id` - Associated user
+- `created_at` - When session was created
+- `expires_at` - When session expires
+
+### Session Validation
+
+On each request to protected endpoint:
+1. Extract session_token from cookie
+2. Look up session in database
+3. Check if session exists and not expired
+4. Retrieve associated user
+5. Return user data or 401 if invalid
+
+### Session Expiration
+
+- Sessions automatically expire after 30 days
+- Expired sessions cleaned up periodically (background job)
+- No session refresh/sliding expiration currently
+- User must log in again after expiration
+
+---
+
+## CSRF Protection
+
+### How It Works
+
+1. Client fetches CSRF token via `GET /api/auth/csrf`
+2. Server generates random token and stores in cookie
+3. Client includes token in `X-CSRF-Token` header for mutations
+4. Server validates token matches cookie value
+5. Request proceeds if valid, 403 if invalid
+
+### Protected Endpoints
+
+All endpoints that modify data require CSRF:
+- POST, PATCH, DELETE methods
+- Excludes GET requests
+- Validated via `validateCsrfFromRequest()`
+
+### Token Lifecycle
+
+- New token generated on each GET request
+- Token stored in httpOnly `csrf_token` cookie
+- Token valid for session duration
+- Must match cookie value exactly
+
+---
+
+## Rate Limiting
+
+### Registration
+
+- **Limit:** 5 attempts per IP per hour
+- **Window:** Rolling 1 hour window
+- **Storage:** In-memory (resets on server restart)
+- **Response:** 429 Too Many Requests
+
+### Login
+
+- **Limit:** 10 attempts per IP per 15 minutes
+- **Window:** Rolling 15 minute window
+- **Storage:** In-memory (resets on server restart)
+- **Response:** 429 Too Many Requests
+
+### Implementation
+
+```typescript
+// Simple in-memory rate limiting
+const attempts = new Map<string, { count: number; resetAt: number }>()
+
+function isRateLimited(ip: string, maxAttempts: number, windowMs: number): boolean {
+    const now = Date.now()
+    const record = attempts.get(ip)
+    
+    if (!record || now > record.resetAt) {
+        attempts.set(ip, { count: 1, resetAt: now + windowMs })
+        return false
+    }
+    
+    if (record.count >= maxAttempts) {
+        return true
+    }
+    
+    record.count++
+    return false
+}
+```
+
+### Notes
+
+- IP extracted from `x-forwarded-for` header or request.ip
+- In-memory storage means limits reset on server restart
+- Consider Redis for production distributed rate limiting
+- Limits apply per IP, not per user
+
+---
+
+## Security Best Practices
+
+### Password Security
+
+- Minimum 6 characters (configurable)
+- Hashed with bcrypt (salt rounds: 10)
+- Never stored in plain text
+- Never returned in API responses
 
 ### Session Security
 
-- **HTTP-only:** Cannot be accessed by JavaScript
-- **Secure:** HTTPS-only in production
-- **SameSite: Lax:** CSRF protection
-- **Path: /** Available to all routes
+- httpOnly cookies prevent XSS access
+- sameSite=strict prevents CSRF
+- secure flag in production (HTTPS only)
+- 30-day expiration limits exposure
 
-### Session Storage
+### CSRF Protection
 
-Sessions are stored in the PostgreSQL database in the `sessions` table with the following schema:
+- Required for all mutations
+- Random token per request
+- Double-submit cookie pattern
+- Validates on server side
 
-```sql
-CREATE TABLE sessions
-(
-    id         SERIAL PRIMARY KEY,
-    user_id    UUID REFERENCES users (id) ON DELETE CASCADE,
-    token      TEXT UNIQUE NOT NULL,
-    expires_at TIMESTAMP   NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-```
+### Rate Limiting
 
-### Session Cleanup
+- Prevents brute force attacks
+- Limits registration spam
+- Per-IP tracking
+- Configurable windows and limits
 
-- Expired sessions are automatically cleaned up
-- Manual logout deletes session immediately
-- User deletion cascades to delete all user sessions
+### Emergency Admin
 
----
-
-## Authentication Flow
-
-1. **User Registration**
-    - User submits registration form
-    - System creates user with `pending` approval status
-    - User cannot login until approved
-
-2. **Admin Approval**
-    - Admin reviews pending users
-    - Admin approves or rejects user
-    - User receives notification (if implemented)
-
-3. **User Login**
-    - User submits credentials
-    - System validates credentials and approval status
-    - Session token generated and set as cookie
-    - User redirected to dashboard
-
-4. **Session Validation**
-    - Each protected route validates session token
-    - Token checked against database
-    - User role and permissions verified
-    - Expired sessions automatically rejected
-
-5. **User Logout**
-    - User initiates logout
-    - Session deleted from database
-    - Cookie cleared from browser
-    - User redirected to login page
+- Separate credentials from normal users
+- Environment variable configuration
+- Special audit logging
+- Auto-creates admin account if missing
 
 ---
 
-## Error Codes
+## Error Handling
 
-| Status Code | Error Message                                 | Description                         |
-|-------------|-----------------------------------------------|-------------------------------------|
-| 400         | "Email and password are required"             | Missing required fields             |
-| 400         | "Password must be at least 8 characters long" | Password too short                  |
-| 400         | "Email already exists"                        | Duplicate email during registration |
-| 401         | "Invalid email or password"                   | Authentication failed               |
-| 401         | "Not authenticated"                           | No valid session                    |
-| 401         | "Invalid session"                             | Session token invalid or expired    |
-| 500         | "Internal server error"                       | Unexpected server error             |
+### Authentication Errors
+
+All auth endpoints return consistent error format:
+
+```json
+{
+  "error": "Error message"
+}
+```
+
+### HTTP Status Codes
+
+- `200` - Success
+- `201` - Created (registration)
+- `400` - Bad Request (validation errors)
+- `401` - Unauthorized (invalid credentials, no session)
+- `403` - Forbidden (not approved, rejected)
+- `409` - Conflict (email exists)
+- `429` - Too Many Requests (rate limited)
+- `500` - Internal Server Error
+
+### Client Handling
+
+Recommended client error handling:
+- `401` → Redirect to login page
+- `403` → Show "not approved" or "access denied" message
+- `429` → Show "try again later" message
+- `500` → Show generic error, log for debugging
 
 ---
 
-## Code Examples
+## Permission Requirements Summary
 
-### Login Example (JavaScript)
+| Endpoint | Permission | Rate Limited | CSRF |
+|----------|-----------|--------------|------|
+| `POST /api/auth/register` | None | Yes (5/hour) | No |
+| `POST /api/auth/login` | None | Yes (10/15min) | No |
+| `POST /api/auth/logout` | Authenticated | No | No |
+| `POST /api/auth/validateUser` | Authenticated | No | No |
+| `GET /api/auth/csrf` | None | No | No |
 
-```javascript
-const response = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-        email: 'user@example.com',
-        password: 'mypassword',
-    }),
-    credentials: 'include', // Important: include cookies
-});
-
-if (response.ok) {
-    const data = await response.json();
-    console.log('Login successful:', data.user);
-} else {
-    const error = await response.json();
-    console.error('Login failed:', error.error);
-}
-```
-
-### Register Example (JavaScript)
-
-```javascript
-const response = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-        email: 'newuser@example.com',
-        password: 'securepass123',
-        name: 'John Doe',
-    }),
-});
-
-const data = await response.json();
-if (data.success) {
-    console.log('Registration successful, awaiting approval');
-} else {
-    console.error('Registration failed:', data.error);
-}
-```
-
-### Logout Example (JavaScript)
-
-```javascript
-const response = await fetch('/api/auth/logout', {
-    method: 'POST',
-    credentials: 'include',
-});
-
-if (response.ok) {
-    window.location.href = '/auth/signin';
-}
-```
-
-### Validate Session Example (JavaScript)
-
-```javascript
-const response = await fetch('/api/auth/validate', {
-    credentials: 'include',
-});
-
-if (response.ok) {
-    const data = await response.json();
-    console.log('Current user:', data.user);
-} else {
-    // Redirect to login
-    window.location.href = '/auth/signin';
-}
-```
+**Note:** Login and registration endpoints are public but rate-limited to prevent abuse.
 

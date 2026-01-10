@@ -1,48 +1,57 @@
 # NFC APIs
 
-This document covers all NFC-related API endpoints for scanning and updating user profiles via NFC links.
+This document covers all NFC-related API endpoints for scanning and managing NFC links.
+
+**Last Updated:** January 10, 2026
+
+---
+
+## Table of Contents
+
+1. [GET /api/nfc/[uuid]](#get-apinfcuuid) - Get user by NFC scan
+2. [POST /api/nfc/link](#post-apinfclink) - Create NFC link for user
 
 ---
 
 ## GET /api/nfc/[uuid]
 
-Retrieves user information by NFC UUID and increments scan count.
+Retrieves user information by NFC UUID or user ID, increments scan count, and logs the scan.
 
 ### Authentication
 
-Required: Yes  
-Special Behavior: Returns 204 No Content if not authenticated (security feature)
+- **Required:** Yes
+- **Required Permission:** `canViewUsers`
+- **Permission Dependencies:** None
+- **Special Behavior:** Returns 204 No Content if not authenticated (security feature to avoid revealing valid UUIDs)
 
 ### Request
 
 **Headers:**
-
 ```
 Cookie: session_token=<token>
 ```
 
 **URL Parameters:**
-
 - `uuid` (string, required): NFC UUID or numeric user ID
 
-### UUID Format
+**Query Parameters:**
+- `day` (string, optional): Specific day to fetch (`day1`, `day2`, `day3`)
+  - Default: Current global day (or `day1` if global day is `MUN-End`)
 
-The system accepts two formats:
+### UUID Formats Accepted
 
-1. **NFC UUID Format:** `kptfal4nobb-esj3nkod5g`
-    - Base36 alphanumeric strings separated by hyphen
-    - Each part: 10-13 characters
-    - Total length: 10-50 characters
-    - Pattern: `^[a-z0-9]+-[a-z0-9]+$`
+1. **NFC UUID (Recommended):** `kptfal4nobb-esj3nkod5g`
+   - Base36 alphanumeric separated by hyphen
+   - Pattern: `^[a-z0-9]{10,13}-[a-z0-9]{10,13}$`
+   - More secure, harder to guess
 
-2. **Numeric User ID:** `123` (auto-redirects to NFC UUID)
-    - Returns 307 redirect with correct UUID
-    - Less secure, but supported for compatibility
+2. **Numeric User ID:** `123`
+   - Returns 307 redirect with correct UUID
+   - Less secure but supported for compatibility
 
-### Response (NFC UUID)
+### Response
 
-**Success (200 OK):**
-
+**Success (200 OK) - NFC UUID:**
 ```json
 {
   "user": {
@@ -58,28 +67,28 @@ The system accepts two formats:
   },
   "profile": {
     "id": "profile-id",
-    "user_id": "550e8400-e29b-41d4-a716-446655440000",
-    "bags_checked": false,
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "day": "day1",
+    "bagsChecked": false,
     "attendance": true,
-    "received_food": false,
+    "receivedFood": false,
     "diet": "nonveg",
     "allergens": "peanuts",
-    "created_at": "2024-01-15T10:30:00Z",
-    "updated_at": "2024-01-15T10:30:00Z"
+    "createdAt": "2024-01-15T10:30:00Z",
+    "updatedAt": "2024-01-15T10:30:00Z"
   },
-  "nfc_link": {
+  "nfcLink": {
     "id": "nfc-id",
-    "user_id": "550e8400-e29b-41d4-a716-446655440000",
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
     "uuid": "kptfal4nobb-esj3nkod5g",
-    "created_at": "2024-01-15T10:30:00Z",
-    "last_scanned_at": "2024-01-20T14:20:00Z",
-    "scan_count": 6
+    "createdAt": "2024-01-15T10:30:00Z",
+    "lastScannedAt": "2024-01-20T14:20:00Z",
+    "scanCount": 6
   }
 }
 ```
 
-**Response (Numeric User ID - Redirect):**
-
+**Success (307 Temporary Redirect) - Numeric User ID:**
 ```json
 {
   "redirect": true,
@@ -88,299 +97,18 @@ The system accepts two formats:
 }
 ```
 
-Status: 307 Temporary Redirect
-
 **Error (204 No Content):**
-No response body if user is not authenticated (security feature).
+- No response body if not authenticated
+- Security feature to avoid revealing valid UUIDs to unauthenticated users
 
 **Error (400 Bad Request):**
-
 ```json
 {
   "error": "Invalid NFC identifier"
 }
 ```
 
-```json
-{
-  "error": "Invalid UUID format"
-}
-```
-
-**Error (404 Not Found):**
-
-```json
-{
-  "error": "NFC link not found"
-}
-```
-
-```json
-{
-  "error": "User not approved"
-}
-```
-
-### Side Effects
-
-1. **Scan Count:** Increments `scan_count` by 1
-2. **Last Scanned:** Updates `last_scanned_at` to current timestamp
-3. **Audit Log:** Creates `nfc_scan` audit log entry with scanner and scanned user details
-4. **IP/User Agent:** Records IP address and user agent in audit log
-5. **Actor/Target Tracking:** Logs both scanner's and scanned user's names and emails
-
-### Notes
-
-- Only returns approved users (`approval_status: "approved"`)
-- Anonymous access returns 204 (no auth popup)
-- Scan is counted even if user data is only viewed
-- Returns complete user profile including dietary information
-- IP address extracted from `x-forwarded-for` or `x-real-ip` headers
-- UUID validation prevents injection attacks
-
----
-
-## PATCH /api/nfc/[uuid]/update
-
-Updates user profile via NFC UUID (role-based field access).
-
-### Authentication
-
-Required: Yes  
-Required Permissions: Varies by field (see Field Permissions below)
-
-### Request
-
-**Headers:**
-
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-```
-
-**URL Parameters:**
-
-- `uuid` (string, required): NFC UUID (not numeric user ID)
-
-**Body:**
-
-```json
-{
-  "bags_checked": true,
-  "attendance": true,
-  "received_food": false,
-  "diet": "veg",
-  "allergens": "gluten, dairy"
-}
-```
-
-**Parameters (all optional):**
-
-- `bags_checked` (boolean): Bag check status
-- `attendance` (boolean): Attendance/check-in status
-- `received_food` (boolean): Food receipt status
-- `diet` (string): Diet preference ("veg" or "nonveg")
-- `allergens` (string): Allergen information (max 500 chars)
-
-### Field Permissions
-
-| Field             | Security | Overseer | Admin |
-|-------------------|----------|----------|-------|
-| bags_checked      | ✅        | ❌        | ✅     |
-| attendance: true  | ✅        | ❌        | ✅     |
-| attendance: false | ❌        | ❌        | ✅     |
-| received_food     | ✅        | ❌        | ✅     |
-| diet              | ✅        | ❌        | ✅     |
-| allergens         | ❌        | ❌        | ✅     |
-
-**Permission Mapping:**
-
-- `bags_checked` → `canUpdateBagsChecked`
-- `attendance: true` → `canSetAttendance` (check-in)
-- `attendance: false` → `canUnsetAttendance` (check-out)
-- `received_food` → `canUpdateDiet`
-- `diet` → `canUpdateDiet`
-- `allergens` → `canUpdateAllergens`
-
-**Note:** Security role can only check in users (set attendance to true), not check-out. This prevents accidental
-removal of attendance records.
-
-### Response
-
-**Success (200 OK):**
-
-```json
-{
-  "success": true
-}
-```
-
-**Error (400 Bad Request):**
-
-```json
-{
-  "error": "Use NFC UUID instead of user ID"
-}
-```
-
-```json
-{
-  "error": "Invalid UUID format"
-}
-```
-
-```json
-{
-  "error": "No valid fields to update"
-}
-```
-
-```json
-{
-  "error": "Allergens field too long"
-}
-```
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
-```
-
 **Error (403 Forbidden):**
-
-```json
-{
-  "error": "Forbidden: Cannot set (mark as checked) bags_checked"
-}
-```
-
-```json
-{
-  "error": "Forbidden: Cannot unset (unmark) bags_checked"
-}
-```
-
-```json
-{
-  "error": "Forbidden: Cannot set (check-in) attendance"
-}
-```
-
-```json
-{
-  "error": "Forbidden: Cannot unset (check-out) attendance"
-}
-```
-
-```json
-{
-  "error": "Forbidden: Cannot set (mark as received) received_food"
-}
-```
-
-```json
-{
-  "error": "Forbidden: Cannot unset (unmark) received_food"
-}
-```
-
-**Error (404 Not Found):**
-
-```json
-{
-  "error": "NFC link not found"
-}
-```
-
-### Side Effects
-
-1. **Profile Update:** Updates specified fields in profiles table
-2. **Updated Timestamp:** Sets `updated_at` to current time
-3. **Audit Log:** Creates `profile_update` entry with comprehensive details
-4. **Old/New Values:** Logs both old and new values for all changed fields
-5. **Actor/Target Details:** Includes names and emails of both actor and target user
-6. **Metadata:** Records UUID, IP address, and user agent
-
-### Notes
-
-- **Security First:** Only NFC UUID accepted (not numeric ID)
-- **Partial Updates:** Only specified fields are updated
-- **Permission Check:** Each field checked individually before update
-- **Atomic:** All updates in single transaction
-- **Validation:** Allergens limited to 500 characters
-- **Approved Only:** Only works for approved users
-- **IP Logging:** Records IP address and user agent
-
----
-
-## POST /api/nfc-links
-
-Creates a new NFC link for a user.
-
-### Authentication
-
-Required: Yes  
-Required Permission: `canManageUsers`  
-Allowed Roles: `admin`, `security`, `overseer`
-
-### Request
-
-**Headers:**
-
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-```
-
-**Body:**
-
-```json
-{
-  "userId": "550e8400-e29b-41d4-a716-446655440000"
-}
-```
-
-**Parameters:**
-
-- `userId` (string, required): UUID of the user
-
-### Response
-
-**Success (200 OK):**
-
-```json
-{
-  "uuid": "kptfal4nobb-esj3nkod5g"
-}
-```
-
-**Error (400 Bad Request):**
-
-```json
-{
-  "error": "Invalid userId"
-}
-```
-
-```json
-{
-  "error": "User already has an NFC link"
-}
-```
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
-```
-
-**Error (403 Forbidden):**
-
 ```json
 {
   "error": "Forbidden"
@@ -388,337 +116,269 @@ Content-Type: application/json
 ```
 
 **Error (404 Not Found):**
+```json
+{
+  "error": "NFC link not found"
+}
+```
 
+**Error (404 Not Found) - Not Approved:**
+```json
+{
+  "error": "User not approved"
+}
+```
+
+### Implementation Details
+
+- **File:** `app/api/nfc/[uuid]/route.ts`
+- **Method:** GET
+- **Permission Check:** `hasPermission(user.role, "canViewUsers")`
+- **Side Effects:**
+  - Increments `scan_count` on nfc_links table
+  - Updates `last_scanned_at` timestamp
+  - Creates `nfc_scan` audit log entry
+- **Joins:** Fetches from users, day_records, nfc_links, roles tables
+- **Filter:** Only returns users with `approval_status = 'approved'`
+
+### Notes
+
+- Profile data is day-specific from `day_records` table
+- Scan count increments on every GET request
+- Audit log captures scanner's IP and user agent
+- Returns 204 instead of 401 to prevent UUID enumeration attacks
+- Numeric user ID lookup checks approval_status before returning UUID
+- If user has no day_record for requested day, profile will be null
+
+---
+
+## POST /api/nfc/link
+
+Creates a new NFC link for an approved user.
+
+### Authentication
+
+- **Required:** Yes
+- **Required Permission:** `canManageUsers`
+- **Permission Dependencies:** Requires `canViewAllUsers`
+- **CSRF Protection:** Required
+
+### Request
+
+**Headers:**
+```
+Cookie: session_token=<token>
+Content-Type: application/json
+X-CSRF-Token: <csrf-token>
+```
+
+**Body:**
+```json
+{
+  "userId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+**Fields:**
+- `userId` (string, required): UUID of the user to create NFC link for
+
+### Response
+
+**Success (201 Created):**
+```json
+{
+  "success": true,
+  "nfcLink": {
+    "id": "nfc-link-id",
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "uuid": "kptfal4nobb-esj3nkod5g",
+    "createdAt": "2024-01-20T10:00:00Z",
+    "lastScannedAt": null,
+    "scanCount": 0
+  }
+}
+```
+
+**Error (400 Bad Request) - Invalid User ID:**
+```json
+{
+  "error": "Invalid userId"
+}
+```
+
+**Error (400 Bad Request) - Already Has Link:**
+```json
+{
+  "error": "User already has an NFC link"
+}
+```
+
+**Error (401 Unauthorized):**
+```json
+{
+  "error": "Unauthorized"
+}
+```
+
+**Error (403 Forbidden) - Insufficient Permissions:**
+```json
+{
+  "error": "Forbidden"
+}
+```
+
+**Error (403 Forbidden) - Invalid CSRF:**
+```json
+{
+  "error": "Invalid CSRF token"
+}
+```
+
+**Error (404 Not Found) - User Not Found or Not Approved:**
 ```json
 {
   "error": "User not found or not approved"
 }
 ```
 
-### Side Effects
+### Implementation Details
 
-1. **NFC Link Creation:** Inserts new record in nfc_links table
-2. **UUID Generation:** Generates cryptographically secure random UUID
-3. **Audit Log:** Creates `nfc_link_create` entry with UUID, actor, and target user details
-4. **Initial Values:** Sets scan_count to 0, last_scanned_at to null
-5. **Actor/Target Tracking:** Logs creator's name/email and target user's name/email
+- **File:** `app/api/nfc/link/route.ts`
+- **Method:** POST
+- **Permission Check:** `hasPermission(user.role, "canManageUsers")`
+- **CSRF:** Required via `validateCsrfFromRequest()`
+- **UUID Generation:** Uses `generateNfcUuid()` from crypto utilities
+- **Validation:** 
+  - User must exist
+  - User must have `approval_status = 'approved'`
+  - User must not already have an NFC link
+- **Audit Log:** Creates `nfc_link_create` entry
 
 ### Notes
 
-- Each user can have only one NFC link
-- Attempting to create duplicate returns 400 error
-- UUID is generated using Node.js `crypto.randomUUID()`
+- Each user can only have one NFC link
+- UUID format: base36 hyphenated string
+- Initial scan_count is 0
 - Only works for approved users
-- NFC link is permanent (no deletion endpoint)
-- Can be used immediately after creation
+- Cannot create NFC link for pending or rejected users
+- Audit log includes target user details and generated UUID
 
 ---
 
 ## NFC UUID Format Specification
 
-### Format Details
+### Structure
 
 ```
-Base36 Encoding: 0-9, a-z (36 characters)
-Format: [segment1]-[segment2]
-Example: kptfal4nobb-esj3nkod5g
-Length: 10-50 characters total
-Pattern: ^[a-z0-9]+-[a-z0-9]+$
+[part1]-[part2]
 ```
 
-### Validation Logic
+**Example:** `kptfal4nobb-esj3nkod5g`
 
-```javascript
-function isValidUUID(uuid) {
-    const nfcUuidRegex = /^[a-z0-9]+-[a-z0-9]+$/i;
-    return nfcUuidRegex.test(uuid) &&
-        uuid.length >= 10 &&
-        uuid.length <= 50;
+### Characteristics
+
+- **Character Set:** Lowercase letters (a-z) and digits (0-9) - base36
+- **Part 1 Length:** 10-13 characters
+- **Part 2 Length:** 10-13 characters  
+- **Separator:** Single hyphen (-)
+- **Total Length:** 21-27 characters (including hyphen)
+- **Case:** Always lowercase
+- **Pattern:** `^[a-z0-9]{10,13}-[a-z0-9]{10,13}$`
+
+### Validation
+
+The system validates UUIDs using:
+```typescript
+export function isValidUUID(uuid: string): boolean {
+    if (!uuid || typeof uuid !== 'string') return false
+    const parts = uuid.split('-')
+    if (parts.length !== 2) return false
+    const part1 = parts[0]
+    const part2 = parts[1]
+    if (part1.length < 10 || part1.length > 13) return false
+    if (part2.length < 10 || part2.length > 13) return false
+    return /^[a-z0-9]{10,13}-[a-z0-9]{10,13}$/.test(uuid)
 }
 ```
 
-### Security Considerations
+### Security
 
-1. **Unpredictable:** Cryptographically secure random generation
-2. **Sufficient Entropy:** 36^20+ combinations (depending on length)
-3. **URL-Safe:** Only alphanumeric and hyphen characters
-4. **Case-Insensitive:** Lowercase recommended but uppercase accepted
-5. **No Special Chars:** Prevents injection attacks
+- Cryptographically random generation
+- Large keyspace (~10^23 combinations)
+- Resistant to brute force attacks
+- No sequential patterns
+- Unpredictable format
 
 ---
 
-## NFC Scanning Workflow
+## Permission Requirements Summary
 
-### Typical Scanning Flow
+| Endpoint | Permission | Dependencies | CSRF |
+|----------|-----------|--------------|------|
+| `GET /api/nfc/[uuid]` | `canViewUsers` | None | No |
+| `POST /api/nfc/link` | `canManageUsers` | `canViewAllUsers` | Yes |
 
-1. **User Arrives at Station**
-    - Security/Staff member has scanning device open
-    - Device camera/NFC reader ready
+---
 
-2. **Scan NFC Tag/QR Code**
-    - System reads UUID from NFC tag or QR code
-    - Redirects to `/nfc/[uuid]` page
+## Common Use Cases
 
-3. **Display User Info**
-    - GET request to `/api/nfc/[uuid]`
-    - User profile displayed on screen
-    - Scan count incremented
+### 1. NFC Card Scanning
 
-4. **Update Profile (If Needed)**
-    - Staff checks bags → PATCH with `bags_checked: true`
-    - Mark attendance → PATCH with `attendance: true`
-    - Issue food → PATCH with `received_food: true`
+```
+User scans NFC card → 
+App reads UUID → 
+GET /api/nfc/[uuid] → 
+Display user profile
+```
 
-5. **Confirmation**
-    - Visual confirmation on screen
-    - User proceeds through checkpoint
+### 2. Manual Search by User ID
 
-### Example Scanning Component
+```
+User enters user ID → 
+GET /api/nfc/123 → 
+Redirect to /api/nfc/kptfal4nobb-esj3nkod5g → 
+Display user profile
+```
 
-```javascript
-const NFCScanView = ({uuid}) => {
-    const [userData, setUserData] = useState(null);
-    const [loading, setLoading] = useState(true);
+### 3. Creating NFC Link for New User
 
-    useEffect(() => {
-        // Fetch user data
-        fetch(`/api/nfc/${uuid}`, {
-            credentials: 'include',
-        })
-            .then(res => res.json())
-            .then(data => {
-                setUserData(data);
-                setLoading(false);
-            })
-            .catch(error => {
-                console.error('Scan failed:', error);
-                setLoading(false);
-            });
-    }, [uuid]);
-
-    const updateProfile = async (updates) => {
-        const response = await fetch(`/api/nfc/${uuid}/update`, {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            credentials: 'include',
-            body: JSON.stringify(updates),
-        });
-
-        if (response.ok) {
-            // Refresh data
-            window.location.reload();
-        }
-    };
-
-    if (loading) return <div>Scanning...</div>;
-    if (!userData) return <div>User not found</div>;
-
-    return (
-        <div>
-            <h1>{userData.user.name}</h1>
-            <p>{userData.user.email}</p>
-
-            <div>
-                <label>
-                    <input
-                        type="checkbox"
-                        checked={userData.profile.bagsChecked}
-                        onChange={(e) =>
-                            updateProfile({bags_checked: e.target.checked})
-                        }
-                    />
-                    Bags Checked
-                </label>
-
-                <label>
-                    <input
-                        type="checkbox"
-                        checked={userData.profile.attendance}
-                        onChange={(e) =>
-                            updateProfile({attendance: e.target.checked})
-                        }
-                    />
-                    Present
-                </label>
-            </div>
-
-            <p>Diet: {userData.profile.diet}</p>
-            <p>Allergens: {userData.profile.allergens || 'None'}</p>
-            <p>Scans: {userData.nfc_link.scan_count}</p>
-        </div>
-    );
-};
+```
+Admin creates user → 
+User approved → 
+POST /api/nfc/link → 
+NFC UUID generated → 
+Print NFC card with UUID
 ```
 
 ---
 
-## Code Examples
+## Error Handling
 
-### Scan NFC Link
+### 204 No Content (Security Feature)
 
-```javascript
-const scanNFC = async (uuid) => {
-    const response = await fetch(`/api/nfc/${uuid}`, {
-        credentials: 'include',
-    });
+When an unauthenticated user tries to access an NFC UUID, the system returns 204 No Content instead of 401 Unauthorized. This prevents attackers from:
+- Enumerating valid UUIDs
+- Discovering which UUIDs exist in the database
+- Mapping NFC cards to users without authentication
 
-    if (response.status === 204) {
-        // Not authenticated
-        window.location.href = '/auth/signin';
-        return null;
-    }
-
-    if (response.ok) {
-        const data = await response.json();
-
-        if (data.redirect) {
-            // Got numeric ID, redirect to UUID
-            return scanNFC(data.correctUuid);
-        }
-
-        return data;
-    }
-
-    throw new Error('Scan failed');
-};
+**Correct Flow:**
+```
+Unauthenticated → GET /api/nfc/[uuid] → 204 No Content (no body)
+Authenticated but no permission → GET /api/nfc/[uuid] → 403 Forbidden
+Authenticated with permission → GET /api/nfc/[uuid] → 200 OK (user data)
 ```
 
-### Update via NFC
+### Scan Count Behavior
 
-```javascript
-const updateViaUUID = async (uuid, updates) => {
-    const response = await fetch(`/api/nfc/${uuid}/update`, {
-        method: 'PATCH',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(updates),
-    });
+- Scan count increments on **every** successful GET request
+- Even if the same user scans multiple times in a row
+- Used for analytics and security monitoring
+- `last_scanned_at` always updates to current timestamp
 
-    if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error);
-    }
+### Day-Specific Profiles
 
-    return await response.json();
-};
-
-// Usage
-await updateViaUUID('kptfal4nobb-esj3nkod5g', {
-    bags_checked: true,
-    attendance: true,
-});
-```
-
-### Create NFC Link
-
-```javascript
-const createNFCLink = async (userId) => {
-    const response = await fetch('/api/nfc-links', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({userId}),
-    });
-
-    if (response.ok) {
-        const data = await response.json();
-        console.log('Created NFC UUID:', data.uuid);
-        return data.uuid;
-    } else {
-        const error = await response.json();
-        console.error('Failed:', error.error);
-        return null;
-    }
-};
-```
-
-### Handle All NFC Errors
-
-```javascript
-const safeNFCScan = async (uuid) => {
-    try {
-        const response = await fetch(`/api/nfc/${uuid}`, {
-            credentials: 'include',
-        });
-
-        if (response.status === 204) {
-            return {error: 'NOT_AUTHENTICATED'};
-        }
-
-        if (response.status === 404) {
-            return {error: 'NOT_FOUND'};
-        }
-
-        if (response.status === 400) {
-            return {error: 'INVALID_UUID'};
-        }
-
-        if (!response.ok) {
-            return {error: 'UNKNOWN_ERROR'};
-        }
-
-        const data = await response.json();
-
-        if (data.redirect) {
-            // Auto-redirect to correct UUID
-            return safeNFCScan(data.correctUuid);
-        }
-
-        return {data};
-    } catch (error) {
-        return {error: 'NETWORK_ERROR'};
-    }
-};
-```
-
----
-
-## Integration Guide
-
-### QR Code Generation
-
-```javascript
-import QRCode from 'qrcode';
-
-const generateNFCQRCode = async (uuid) => {
-    const url = `https://nfc.wesmun.com/nfc/${uuid}`;
-    const qrCodeDataUrl = await QRCode.toDataURL(url, {
-        width: 300,
-        margin: 2,
-        color: {
-            dark: '#000000',
-            light: '#FFFFFF',
-        },
-    });
-    return qrCodeDataUrl;
-};
-```
-
-### NFC Tag Writing
-
-```javascript
-// Using Web NFC API (Chrome Android)
-const writeNFCTag = async (uuid) => {
-    if ('NDEFReader' in window) {
-        const ndef = new NDEFReader();
-        await ndef.write({
-            records: [
-                {
-                    recordType: 'url',
-                    data: `https://nfc.wesmun.com/nfc/${uuid}`,
-                },
-            ],
-        });
-        console.log('NFC tag written successfully');
-    } else {
-        console.error('Web NFC not supported');
-    }
-};
-```
+- Profile data comes from `day_records` table
+- If no record exists for requested day, profile may be null
+- Diet and allergens are stored per-day but typically same across days
+- Daily fields (bags, attendance, food) are always day-specific
 

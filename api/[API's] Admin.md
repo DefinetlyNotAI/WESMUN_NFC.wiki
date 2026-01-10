@@ -2,17 +2,19 @@
 
 This document covers all admin-specific API endpoints for user approval and management.
 
+**Last Updated:** January 10, 2026
+
 ---
 
-## GET /api/admin/pending-users
+## GET /api/admin/getPending
 
 Retrieves all users pending approval.
 
 ### Authentication
 
-Required: Yes  
-Required Permission: `canManageUsers`  
-Allowed Roles: `admin`
+- **Required:** Yes  
+- **Required Permission:** `canApproveUsers`  
+- **Permission Dependencies:** Requires `canViewAdminPanel`
 
 ### Request
 
@@ -21,6 +23,8 @@ Allowed Roles: `admin`
 ```
 Cookie: session_token=<token>
 ```
+
+**Query Parameters:** None
 
 ### Response
 
@@ -34,13 +38,6 @@ Cookie: session_token=<token>
       "email": "newuser@example.com",
       "name": "John Pending",
       "created_at": "2024-01-15T10:30:00Z",
-      "approval_status": "pending"
-    },
-    {
-      "id": "660e8400-e29b-41d4-a716-446655440001",
-      "email": "another@example.com",
-      "name": "Jane Waiting",
-      "created_at": "2024-01-16T14:20:00Z",
       "approval_status": "pending"
     }
   ]
@@ -63,25 +60,33 @@ Cookie: session_token=<token>
 }
 ```
 
+### Implementation Details
+
+- **File:** `app/api/admin/getPending/route.ts`
+- **Method:** GET
+- **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
+- **Returns:** Users with `approval_status = 'pending'`
+- **Sorting:** By `created_at DESC` (newest first)
+
 ### Notes
 
 - Only returns users with `approval_status: "pending"`
-- Users are sorted by creation date (oldest first)
 - Does not include profile or NFC link data (users don't have them yet)
 - Used for admin approval queue/dashboard
 - Real-time data (no caching)
 
 ---
 
-## POST /api/admin/approve-user
+## POST /api/admin/approveUser
 
 Approves or rejects a pending user.
 
 ### Authentication
 
-Required: Yes  
-Required Permission: `canManageUsers`  
-Allowed Roles: `admin`
+- **Required:** Yes  
+- **Required Permission:** `canApproveUsers`
+- **Permission Dependencies:** Requires `canViewAdminPanel`
+- **CSRF Protection:** Required
 
 ### Request
 
@@ -90,6 +95,7 @@ Allowed Roles: `admin`
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
+X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
@@ -101,10 +107,9 @@ Content-Type: application/json
 }
 ```
 
-**Parameters:**
-
+**Fields:**
 - `userId` (string, required): UUID of the user to approve/reject
-- `approved` (boolean, required): true to approve, false to reject
+- `approved` (boolean, required): `true` to approve, `false` to reject
 
 ### Response
 
@@ -150,16 +155,33 @@ Content-Type: application/json
 }
 ```
 
+**Error (404 Not Found):**
+
+```json
+{
+  "error": "User not found"
+}
+```
+
+### Implementation Details
+
+- **File:** `app/api/admin/approveUser/route.ts`
+- **Method:** POST
+- **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
+- **CSRF Validation:** Required via `validateCsrfFromRequest()`
+- **Database Updates:**
+  - Sets `approval_status` to 'approved' or 'rejected'
+  - Records `updated_at` timestamp
+- **Audit Log:** Creates entry with action "user_approved" or "user_rejected"
+
 ### Notes
 
 - Updates user's `approval_status` to "approved" or "rejected"
-- Records the approving admin's ID in `approved_by` field
-- Sets `approved_at` timestamp
-- Creates audit log entry with action "user_approved" or "user_rejected"
+- Sets `updated_at` timestamp
+- Creates audit log entry with target user details
 - Approved users can immediately log in
-- Rejected users cannot log in (effectively blocked)
-- Action is reversible (can change status later via direct database update)
-- Audit Log ⇒ Includes approval status, target user's name and email, and actor's name and email
+- Rejected users cannot log in
+- CSRF token must be obtained from `/api/auth/csrf` before making request
 
 ---
 
@@ -173,22 +195,34 @@ Content-Type: application/json
 
 ### Admin Approval Flow
 
-1. Admin views pending users via `/api/admin/pending-users`
+1. Admin views pending users via `/api/admin/getPending`
 2. Admin reviews user information
-3. Admin approves or rejects via `/api/admin/approve-user`
+3. Admin approves or rejects via `/api/admin/approveUser`
 4. User status updated to "approved" or "rejected"
 
 ### Post-Approval
 
 - **Approved users:**
-    - Can log in immediately
-    - Default role: "user"
-    - Profile and NFC link created on first need
-    - Receive full system access per role permissions
+  - Can log in immediately
+  - Default role: "user" (or "security" for @wesmun.com emails)
+  - Profile and day records created automatically
+  - Receive full system access per role permissions
 
 - **Rejected users:**
-    - Cannot log in
-    - Account remains in database but inactive
+  - Cannot log in
+  - Account remains in database but inactive
+  - Can be approved later if needed
+
+---
+
+## Permission Requirements Summary
+
+| Endpoint | Permission | Dependencies |
+|----------|-----------|--------------|
+| `GET /api/admin/getPending` | `canApproveUsers` | `canViewAdminPanel` |
+| `POST /api/admin/approveUser` | `canApproveUsers` | `canViewAdminPanel` |
+
+**Note:** The `canApproveUsers` permission requires `canViewAdminPanel` as the approval UI is part of the admin panel.
     - Can be deleted manually by admin if needed
     - No notification sent (would need to be implemented)
 

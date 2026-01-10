@@ -1,64 +1,66 @@
 # Audit APIs
 
-This document covers all audit logging API endpoints for tracking system actions and changes.
+This document covers all audit log API endpoints.
+
+**Last Updated:** January 10, 2026
+
+---
+
+## Table of Contents
+
+1. [GET /api/audit](#get-apiaudit) - Get audit logs
+2. [DELETE /api/audit/[id]](#delete-apiauditid) - Delete single audit log
+3. [DELETE /api/audit/bulkDelete](#delete-apiauditbulkdelete) - Bulk delete audit logs
 
 ---
 
 ## GET /api/audit
 
-Retrieves audit logs with optional filtering and pagination.
+Retrieves audit logs with filtering and pagination.
 
 ### Authentication
 
-Required: Yes  
-Required Permission: `canViewAuditLogs` OR Emergency Admin  
-Allowed Roles: Emergency Admin only (other roles do not have `canViewAuditLogs` by default)
+- **Required:** Yes
+- **Required Permission:** `canViewAuditLogs`
+- **Permission Dependencies:** None
 
 ### Request
 
-**Query Parameters:**
+**Headers:**
+```
+Cookie: session_token=<token>
+```
 
-- `limit` (number, optional): Number of logs to return (1-500, default: 100)
-- `offset` (number, optional): Number of logs to skip (default: 0)
-- `action` (string, optional): Filter by specific action type
-- `search` (string, optional): Search across multiple fields
+**Query Parameters:**
+- `limit` (number, optional): Results per page (1-500, default: 100)
+- `offset` (number, optional): Skip N results (default: 0)
+- `action` (string, optional): Filter by action type
+- `search` (string, optional): Search in actor/target names, emails, action, or IP address
 
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
   "logs": [
     {
-      "id": 12345,
-      "action": "profile_update_admin",
+      "id": 123,
+      "action": "nfc_scan",
       "details": {
-        "old_values": {
-          "attendance": false,
-          "bags_checked": false
-        },
-        "new_values": {
-          "attendance": true,
-          "bags_checked": true
-        },
-        "actor_name": "Admin User",
-        "actor_email": "admin@wesmun.com",
-        "target_name": "John Doe",
-        "target_email": "john@example.com"
+        "uuid": "kptfal4nobb-esj3nkod5g"
       },
-      "ip_address": "192.168.1.100",
-      "user_agent": "Mozilla/5.0...",
-      "created_at": "2024-01-20T14:30:00Z",
+      "ipAddress": "192.168.1.100",
+      "userAgent": "Mozilla/5.0...",
+      "createdAt": "2024-01-20T14:30:00Z",
       "actor": {
-        "id": "actor-uuid",
-        "name": "Admin User",
+        "id": "actor-id",
+        "name": "John Admin",
         "email": "admin@wesmun.com"
       },
-      "target_user": {
-        "id": "target-uuid",
-        "name": "John Doe",
-        "email": "john@example.com"
+      "targetUser": {
+        "id": "target-id",
+        "name": "Jane Doe",
+        "email": "jane@example.com"
       }
     }
   ],
@@ -66,204 +68,350 @@ Allowed Roles: Emergency Admin only (other roles do not have `canViewAuditLogs` 
 }
 ```
 
+**Error (400 Bad Request):**
+```json
+{
+  "error": "Invalid limit parameter"
+}
+```
+
+**Error (401 Unauthorized):**
+```json
+{
+  "error": "Unauthorized"
+}
+```
+
+**Error (403 Forbidden):**
+```json
+{
+  "error": "Forbidden"
+}
+```
+
+### Implementation Details
+
+- **File:** `app/api/audit/route.ts`
+- **Permission Check:** `hasPermission(user.role, "canViewAuditLogs")`
+- **Sorting:** By `created_at DESC` (newest first)
+- **Search:** ILIKE search across actor name/email, target name/email, action, and IP
+- **Joins:** Left joins with users table for actor and target user details
+
+### Audit Log Actions
+
+Common action types:
+- `nfc_scan` - NFC card scanned
+- `profile_update` - User updated own profile
+- `profile_update_admin` - Admin updated user profile
+- `profile_update_admin_bulk` - Bulk profile update
+- `role_update` - User role changed
+- `user_approved` - User approved
+- `user_rejected` - User rejected
+- `user_delete` - User deleted
+- `nfc_link_create` - NFC link created
+- `update_global_day_state` - Global day changed
+- `emergency_admin_login` - Emergency admin logged in
+
 ### Notes
 
-- Only Emergency Admin can access audit logs
-- Logs are sorted by `created_at` DESC (newest first)
-- Search functionality covers actor, target user, action, and IP address fields
+- Actor and target user info includes name and email at time of action
+- If user was deleted, denormalized name/email preserved in audit log
+- IP address and user agent logged for security tracking
+- Details field contains action-specific metadata (JSON)
+- Maximum limit is 500 to prevent performance issues
 
 ---
 
 ## DELETE /api/audit/[id]
 
-Deletes a specific audit log entry.
+Deletes a single audit log entry.
 
 ### Authentication
 
-Required: Yes  
-Required: Emergency Admin only
+- **Required:** Yes
+- **Required Permission:** `canModifyAuditLogs`
+- **Permission Dependencies:** Requires `canViewAuditLogs`
+- **CSRF Protection:** Required (implied via DELETE method)
 
 ### Request
+
+**Headers:**
+```
+Cookie: session_token=<token>
+X-CSRF-Token: <csrf-token>
+```
 
 **URL Parameters:**
-
-- `id` (number, required): Audit log ID to delete
+- `id` (string, required): Audit log ID
 
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
-  "success": true,
-  "deleted": 12345
+  "success": true
 }
 ```
 
+**Error (401 Unauthorized):**
+```json
+{
+  "error": "Unauthorized"
+}
+```
+
+**Error (403 Forbidden):**
+```json
+{
+  "error": "Forbidden"
+}
+```
+
+**Error (404 Not Found):**
+```json
+{
+  "error": "Audit log not found"
+}
+```
+
+### Implementation Details
+
+- **File:** `app/api/audit/[id]/route.ts`
+- **Permission Check:** `hasPermission(user.role, "canModifyAuditLogs")`
+- **Audit Log:** Creates new audit entry for the deletion itself
+- **Action:** Permanent deletion from database
+
 ### Notes
 
-- Extremely restricted operation - Emergency Admin only
-- Deletion is logged
-    - Creates an `audit_log_delete` entry with details of the deleted log (tamper-evident)
-    - The deletion log includes: deleted log ID, action type, actor name, target name, and timestamp
-    - Use with caution - removes audit trail but action is recorded
+- **WARNING:** No role currently has `canModifyAuditLogs` by default
+- This permission is reserved for future use or emergency scenarios
+- Audit log immutability is recommended for security compliance
+- Deleting an audit log creates a new audit log documenting the deletion
 
 ---
 
-## DELETE /api/audit/bulk-delete
+## DELETE /api/audit/bulkDelete
 
-Deletes multiple audit log entries at once.
+Deletes multiple audit log entries.
 
 ### Authentication
 
-Required: Yes  
-Required: Emergency Admin only
+- **Required:** Yes
+- **Required Permission:** `canModifyAuditLogs`
+- **Permission Dependencies:** Requires `canViewAuditLogs`
+- **CSRF Protection:** Required
 
 ### Request
 
-**Body:**
+**Headers:**
+```
+Cookie: session_token=<token>
+Content-Type: application/json
+X-CSRF-Token: <csrf-token>
+```
 
+**Body:**
 ```json
 {
-  "logIds": [
-    12345,
-    12346,
-    12347
-  ]
+  "logIds": [123, 456, 789]
 }
 ```
+
+**Fields:**
+- `logIds` (number[], required): Array of audit log IDs to delete
 
 ### Response
 
 **Success (200 OK):**
-
 ```json
 {
   "success": true,
-  "deleted": 3,
-  "logIds": [
-    12345,
-    12346,
-    12347
-  ]
+  "deleted": 3
 }
 ```
+
+**Error (400 Bad Request) - Invalid IDs:**
+```json
+{
+  "error": "Invalid log IDs"
+}
+```
+
+**Error (400 Bad Request) - No Valid IDs:**
+```json
+{
+  "error": "No valid log IDs provided"
+}
+```
+
+**Error (401 Unauthorized):**
+```json
+{
+  "error": "Unauthorized"
+}
+```
+
+**Error (403 Forbidden):**
+```json
+{
+  "error": "Forbidden"
+}
+```
+
+### Implementation Details
+
+- **File:** `app/api/audit/bulkDelete/route.ts`
+- **Permission Check:** `hasPermission(user.role, "canModifyAuditLogs")`
+- **CSRF:** Required via `validateCsrfFromRequest()`
+- **Validation:** Filters out non-numeric IDs
+- **Audit Log:** Creates single entry documenting bulk deletion
+- **Details:** Includes count and list of deleted log IDs
 
 ### Notes
 
-- Only numeric IDs are processed
-- Non-existent IDs are silently skipped
-- All deletions are logged
-    - Creates an `audit_log_bulk_delete` entry with full details of all deleted logs (tamper-evident)
-    - The deletion log includes: count, list of deleted log IDs, and details of each deleted log
-    - Use with extreme caution
+- Validates all IDs are numbers
+- Ignores invalid IDs (non-numeric)
+- Returns count of actually deleted logs
+- Creates audit trail of the deletion
+- Transaction-safe operation
 
 ---
 
-## Action Types
+## Permission Requirements Summary
 
-The system tracks these action types with **comprehensive details** including actor/target information and old/new
-values:
+| Endpoint | Permission | Dependencies | CSRF |
+|----------|-----------|--------------|------|
+| `GET /api/audit` | `canViewAuditLogs` | None | No |
+| `DELETE /api/audit/[id]` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes |
+| `DELETE /api/audit/bulkDelete` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes |
 
-### Authentication & Session Management
-
-- `user_login` - User logged in (includes name, email, role, IP)
-- `emergency_admin_login` - Emergency admin logged in (includes name, email, role, IP)
-- `user_logout` - User logged out (includes name, email, IP, user agent)
-- `user_register` - New user registered (includes email, name, approval status, IP)
-
-### User Management
-
-- `user_approved` - Admin approved pending user (includes actor/target names, emails)
-- `user_rejected` - Admin rejected pending user (includes actor/target names, emails)
-- `user_delete` - User account deleted (includes deleted user's name, email, role, actor details)
-- `user_bulk_delete` - Bulk user deletion (includes list of all deleted users with details, count, actor)
-- `create_data_only_user` - Data-only user created (includes user details, diet, allergens, NFC UUID, actor)
-- `bulk_create_data_only_users` - Bulk data-only users created (includes list of created users, count, actor)
-
-### Role & Permission Changes
-
-- `role_update` - User role changed (includes **old role**, **new role**, actor/target names, emails)
-
-### Profile Updates
-
-- `profile_update` - Profile updated via NFC scan (includes **old values**, **new values**, UUID, actor/target details)
-- `profile_update_admin` - Admin updated user profile (includes **old values**, **new values**, actor/target details)
-- `profile_update_admin_bulk` - Bulk profile update (includes changes, actor details)
-- `profile_create` - Profile created (includes initial values)
-
-### NFC Operations
-
-- `nfc_scan` - NFC link scanned (includes scanner, scanned user, UUID, IP)
-- `nfc_link_create` - NFC link created (includes UUID, actor, target user details)
-
-### Audit Log Management (Tamper-Evident)
-
-- `audit_log_delete` - Single audit log deleted (includes deleted log details: ID, action, actor, target, timestamp)
-- `audit_log_bulk_delete` - Multiple audit logs deleted (includes list of deleted logs with details, count)
+**IMPORTANT:** By default, **no role** has `canModifyAuditLogs` permission. This is intentional to maintain audit log immutability for security and compliance.
 
 ---
 
-## Enhanced Logging Details
+## Audit Log Schema
 
-**All changing actions now include:**
+### Fields
 
-- **Actor Information**: Full name, email, and ID of person performing the action
-- **Target Information**: Full name, email, and ID of affected user (where applicable)
-- **Old Values**: Data before the change (for update operations)
-- **New Values**: Data after the change (for update operations)
-- **Metadata**: IP address, user agent, timestamp
-- **Context**: Additional relevant information (e.g., UUID for NFC operations, count for bulk operations)
+- **id** (integer): Auto-incrementing primary key
+- **action** (string): Type of action performed
+- **actor_id** (uuid, nullable): User who performed the action
+- **actor_name** (string, nullable): Actor's name at time of action (denormalized)
+- **actor_email** (string, nullable): Actor's email at time of action (denormalized)
+- **target_user_id** (uuid, nullable): User who was affected by the action
+- **target_user_name** (string, nullable): Target's name at time of action (denormalized)
+- **target_user_email** (string, nullable): Target's email at time of action (denormalized)
+- **details** (jsonb, nullable): Action-specific metadata
+- **ip_address** (inet, nullable): IP address of the actor
+- **user_agent** (text, nullable): User agent string
+- **created_at** (timestamp): When the action occurred
 
-**Example of detailed log entry:**
+### Denormalization
 
+Actor and target user names/emails are **denormalized** (stored directly in audit_logs):
+- Preserves historical data even if users are deleted
+- Allows searching without joining users table
+- Provides accurate audit trail at time of action
+- Prevents data loss from user modifications
+
+### Details Field Examples
+
+**NFC Scan:**
 ```json
 {
-  "action": "role_update",
-  "details": {
-    "old_role": "user",
-    "new_role": "security",
-    "actor_name": "Admin User",
-    "actor_email": "admin@wesmun.com",
-    "target_name": "John Smith",
-    "target_email": "john@wesmun.com"
-  },
-  "ip_address": "192.168.1.100",
-  "created_at": "2026-01-01T10:00:00Z"
+  "uuid": "kptfal4nobb-esj3nkod5g"
+}
+```
+
+**Role Update:**
+```json
+{
+  "oldRole": "user",
+  "newRole": "security",
+  "targetEmail": "user@wesmun.com"
+}
+```
+
+**Global Day State Update:**
+```json
+{
+  "previousDay": "day1",
+  "newDay": "day2"
+}
+```
+
+**Bulk Delete Audit Logs:**
+```json
+{
+  "logIds": [123, 456, 789],
+  "count": 3
 }
 ```
 
 ---
 
-## Code Examples
+## Security and Compliance
 
-### Get Audit Logs
+### Immutability
 
-```javascript
-const response = await fetch('/api/audit?limit=50&offset=0', {
-    credentials: 'include',
-});
-const data = await response.json();
-console.log('Logs:', data.logs);
-console.log('Total:', data.total);
-```
+Audit logs are designed to be **immutable** by default:
+- No role has `canModifyAuditLogs` by default
+- UI shows delete buttons only to users with permission
+- Even with permission, deletions create new audit entries
+- Recommended to never grant modification permissions in production
 
-### Search Audit Logs
+### Retention
 
-```javascript
-const response = await fetch(
-    '/api/audit?search=john@example.com&limit=50',
-    {credentials: 'include'}
-);
-const data = await response.json();
-```
+- No automatic deletion or archiving
+- All logs preserved indefinitely by default
+- Manual cleanup requires `canModifyAuditLogs` permission
+- Consider implementing automated archiving for long-term storage
 
-### Delete Audit Log
+### Privacy Considerations
 
-```javascript
-await fetch(`/api/audit/${logId}`, {
-    method: 'DELETE',
-    credentials: 'include',
-});
-```
+- IP addresses logged for security monitoring
+- User agents logged for device tracking
+- Personal data (names, emails) denormalized
+- Consider GDPR implications for EU users
+- Implement data retention policies as needed
+
+### Audit Trail of Audit Modifications
+
+When audit logs are deleted:
+1. Original logs are removed from database
+2. New audit log created with action `audit_log_delete`
+3. Details include list of deleted log IDs
+4. Actor information preserved
+5. Cannot be avoided or bypassed
+
+This ensures a complete audit trail even when logs are modified.
+
+---
+
+## Best Practices
+
+### For Viewing Audit Logs
+
+1. **Use pagination:** Don't fetch all logs at once
+2. **Filter by action:** Narrow down to specific event types
+3. **Search wisely:** Use specific search terms to reduce results
+4. **Monitor regularly:** Check for suspicious activity patterns
+5. **Export periodically:** Keep offline backups for compliance
+
+### For Audit Log Integrity
+
+1. **Never grant `canModifyAuditLogs`** except in emergencies
+2. **Review any modifications:** Investigate why logs were deleted
+3. **Keep backups:** Database-level backups for disaster recovery
+4. **Monitor deletions:** Alert when audit_log_delete actions occur
+5. **Implement retention:** Archive old logs instead of deleting
+
+### For Security Monitoring
+
+Look for patterns indicating security issues:
+- Repeated failed login attempts (not in audit logs, check auth logs)
+- Unusual NFC scan patterns (many scans by non-security users)
+- Unauthorized role changes
+- Bulk operations at unusual times
+- Access from unusual IP addresses
 
