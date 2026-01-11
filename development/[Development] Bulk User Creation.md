@@ -124,7 +124,7 @@ admin@wesmun.com, System Admin, AdminPass789
 
 - ✅ Can log in with credentials
 - ✅ Pre-approved (no pending status)
-- ✅ Default 'security' role
+- ✅ Default 'overseer' role
 - ✅ Full system access
 - ❌ No NFC links created
 - ❌ Not tracked via NFC scans
@@ -142,7 +142,7 @@ admin@wesmun.com, System Admin, AdminPass789
 
 ```
 {
-  role: 'security',       // role_id 2 (default)
+  role: 'overseer',       // role_id 3 (default)
   approval_status: 'approved',
   password_hash: 'SHA256-hash',
   has_nfc_link: false,    // NO NFC link

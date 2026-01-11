@@ -9,14 +9,17 @@ This document covers statistics and security alert API endpoints.
 ## Table of Contents
 
 ### Statistics
+
 1. [GET /api/get/stats](#get-apigetstats) - Get statistics data
 
 ### Alerts
+
 2. [GET /api/get/alerts](#get-apigetalerts) - Get security alerts
 3. [PATCH /api/get/alerts/[id]](#patch-apigetalertsid) - Update alert status
 4. [DELETE /api/get/alerts/[id]](#delete-apigetalertsid) - Delete alert
 
 ### System
+
 5. [GET /api/daySystem/globalState/get](#get-apidaysystemglobalstateget) - Get global day state
 6. [PATCH /api/daySystem/globalState/update](#patch-apidaysystemglobalstateupdate) - Update global day state
 7. [GET /api/get/syncVersion](#get-apigetsyncversion) - Get data sync version
@@ -36,17 +39,20 @@ Retrieves real-time statistics for the conference.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
 
 **Query Parameters:**
+
 - `day` (string, optional): Specific day for stats (`day1`, `day2`, `day3`)
-  - Default: Current global day
+    - Default: Current global day
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "currentDay": "day1",
@@ -96,6 +102,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -103,6 +110,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -139,11 +147,13 @@ Retrieves security alerts with filtering.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
 
 **Query Parameters:**
+
 - `limit` (number, optional): Results to return (default: 100)
 - `status` (string, optional): Filter by status (`new`, `acknowledged`, `resolved`, `dismissed`)
 - `severity` (string, optional): Filter by severity (`critical`, `high`, `medium`, `low`)
@@ -152,6 +162,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "alerts": [
@@ -185,6 +196,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -192,6 +204,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -250,6 +263,7 @@ Updates an alert's status.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -257,9 +271,11 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **URL Parameters:**
+
 - `id` (string, required): Alert ID
 
 **Body:**
+
 ```json
 {
   "status": "acknowledged"
@@ -267,6 +283,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Valid Status Values:**
+
 - `acknowledged` - Mark as reviewed
 - `resolved` - Mark as fixed
 - `dismissed` - Mark as false positive
@@ -274,6 +291,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -282,6 +300,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request):**
+
 ```json
 {
   "error": "Invalid status"
@@ -289,6 +308,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -296,6 +316,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -303,6 +324,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (404 Not Found):**
+
 ```json
 {
   "error": "Alert not found"
@@ -316,9 +338,9 @@ X-CSRF-Token: <csrf-token>
 - **CSRF:** Validated via `validateCsrfFromRequest()`
 - **Audit Log:** Creates `alert_acknowledged`, `alert_resolved`, or `alert_dismissed` entry
 - **Updates:**
-  - Sets `status` field
-  - Sets `{status}_at` timestamp
-  - Sets `{status}_by` to current user ID
+    - Sets `status` field
+    - Sets `{status}_at` timestamp
+    - Sets `{status}_by` to current user ID
 
 ### Notes
 
@@ -343,17 +365,20 @@ Deletes a security alert.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 X-CSRF-Token: <csrf-token>
 ```
 
 **URL Parameters:**
+
 - `id` (string, required): Alert ID
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -362,6 +387,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -369,6 +395,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -376,6 +403,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (404 Not Found):**
+
 ```json
 {
   "error": "Alert not found"
@@ -410,6 +438,7 @@ Gets the current global day state.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
@@ -417,6 +446,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "currentDay": "day1"
@@ -424,12 +454,14 @@ Cookie: session_token=<token>
 ```
 
 **Possible Values:**
+
 - `day1` - Day 1 of conference
 - `day2` - Day 2 of conference
 - `day3` - Day 3 of conference
 - `MUN-End` - Conference ended (read-only mode)
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -465,6 +497,7 @@ Updates the global day state.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -472,6 +505,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "day": "day2",
@@ -480,12 +514,14 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `day` (string, required): New day value (`day1`, `day2`, `day3`, `MUN-End`)
 - `previousDay` (string, required): Current day value (for validation)
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -494,6 +530,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request) - Invalid Day:**
+
 ```json
 {
   "error": "Invalid day value"
@@ -501,6 +538,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request) - Day Mismatch:**
+
 ```json
 {
   "error": "Day mismatch - current day is not what you expected"
@@ -508,6 +546,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -515,6 +554,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden - insufficient permissions to update global day state"
@@ -550,6 +590,7 @@ Gets the current data sync version for offline sync.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
@@ -557,6 +598,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "version": 1234567890123
@@ -564,6 +606,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -588,21 +631,22 @@ Cookie: session_token=<token>
 
 ## Permission Requirements Summary
 
-| Endpoint | Permission | Dependencies | CSRF |
-|----------|-----------|--------------|------|
-| `GET /api/get/stats` | `canViewStats` | None | No |
-| `GET /api/get/alerts` | `canViewAlerts` | None | No |
-| `PATCH /api/get/alerts/[id]` | `canViewAlerts` | None | Yes |
-| `DELETE /api/get/alerts/[id]` | `canModifyAlerts` | `canViewAlerts` | Yes |
-| `GET /api/daySystem/globalState/get` | None | None | No |
-| `PATCH /api/daySystem/globalState/update` | `canUpdateGlobalDayState` | `canViewAdminPanel` | Yes |
-| `GET /api/get/syncVersion` | None | None | No |
+| Endpoint                                  | Permission                | Dependencies        | CSRF |
+|-------------------------------------------|---------------------------|---------------------|------|
+| `GET /api/get/stats`                      | `canViewStats`            | None                | No   |
+| `GET /api/get/alerts`                     | `canViewAlerts`           | None                | No   |
+| `PATCH /api/get/alerts/[id]`              | `canViewAlerts`           | None                | Yes  |
+| `DELETE /api/get/alerts/[id]`             | `canModifyAlerts`         | `canViewAlerts`     | Yes  |
+| `GET /api/daySystem/globalState/get`      | None                      | None                | No   |
+| `PATCH /api/daySystem/globalState/update` | `canUpdateGlobalDayState` | `canViewAdminPanel` | Yes  |
+| `GET /api/get/syncVersion`                | None                      | None                | No   |
 
 ---
 
 ## Real-Time Data
 
 All endpoints return **real-time data** with no caching:
+
 - Statistics reflect current database state
 - Alerts show latest detections
 - Global day state is authoritative source

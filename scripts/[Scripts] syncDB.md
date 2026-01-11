@@ -249,7 +249,7 @@ Add to your workflow:
 **Fix:**
 
 ```bash
-export DATABASE_URL="postgresql://user:pass@host:port/db"
+export DATABASE_URL="postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmode=require"
 node scripts/syncDB.js
 ```
 

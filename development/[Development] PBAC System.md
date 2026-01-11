@@ -2,11 +2,13 @@
 
 ## Overview
 
-This document describes the major architectural transformation from **Role-Based Access Control (RBAC)** to **Permission-Based Access Control (PBAC)** completed on January 10, 2026.
+This document describes the major architectural transformation from **Role-Based Access Control (RBAC)** to *
+*Permission-Based Access Control (PBAC)** completed on January 10, 2026.
 
 ## What Changed
 
 ### Before: Role-Based Access Control (RBAC)
+
 ```typescript
 // ❌ OLD WAY - Direct role checks
 if (user.role === "admin") {
@@ -19,6 +21,7 @@ if (user.role === "security" || user.role === "admin") {
 ```
 
 ### After: Permission-Based Access Control (PBAC)
+
 ```typescript
 // ✅ NEW WAY - Permission checks
 if (hasPermission(user.role, "canManageUsers")) {
@@ -34,16 +37,19 @@ if (hasPermission(user.role, "canSetBagsChecked") || hasPermission(user.role, "c
 
 ### 1. All Authorization is Permission-Based
 
-**No role-only checks exist in the system.** Every authorization decision must use the `hasPermission()` function or related permission helpers.
+**No role-only checks exist in the system.** Every authorization decision must use the `hasPermission()` function or
+related permission helpers.
 
 ### 2. Roles are Organizational Containers
 
 Roles (user, security, overseer, admin) are simply named groups of permissions. They exist for:
+
 - **Organization**: Easier to assign a role than individual permissions
 - **Clarity**: "Security" is clearer than "user with 8 specific permissions"
 - **Database structure**: Maintains existing role_id column
 
-**Important**: Do not make assumptions about which roles have which permissions. Always check permissions explicitly using the helper functions.
+**Important**: Do not make assumptions about which roles have which permissions. Always check permissions explicitly
+using the helper functions.
 
 ## Permission Configuration
 
@@ -108,22 +114,22 @@ export default async function AdminPage() {
 // ✅ Correct - Permission-based
 export async function POST(request: Request) {
     const user = await getCurrentUser()
-    
+
     if (!hasPermission(user.role, "canManageUsers")) {
         return NextResponse.json({error: "Forbidden"}, {status: 403})
     }
-    
+
     // Process request
 }
 
 // ❌ Incorrect - Role-based
 export async function POST(request: Request) {
     const user = await getCurrentUser()
-    
+
     if (user.role !== "admin") {  // DON'T DO THIS
         return NextResponse.json({error: "Forbidden"}, {status: 403})
     }
-    
+
     // Process request
 }
 ```
@@ -186,27 +192,33 @@ if (userData.role === 'admin' || userData.role === 'security') {
 }
 ```
 
-These checks validate **what role value is being assigned**, not **who has permission to perform the action**. Authorization is still handled separately via `hasPermission(user.role, "canManageUsers")`.
+These checks validate **what role value is being assigned**, not **who has permission to perform the action**.
+Authorization is still handled separately via `hasPermission(user.role, "canManageUsers")`.
 
 ## Benefits of Permission-Based Approach
 
 ### 1. **Granular Control**
+
 - Can grant/revoke individual permissions without changing roles
 - Easier to customize access for specific use cases
 
 ### 2. **Better Scalability**
+
 - Add new permissions without touching role logic
 - Roles can evolve independently of permissions
 
 ### 3. **Clearer Intent**
+
 - `hasPermission(role, "canViewStats")` is more explicit than `role === "overseer"`
 - Self-documenting code
 
 ### 4. **Type Safety**
+
 - All permissions are typed
 - Typos caught at compile time
 
 ### 5. **Future-Proof**
+
 - Easy to add attribute-based rules later
 - Can implement permission overrides per user
 - Foundation for ABAC (Attribute-Based Access Control)
@@ -216,6 +228,7 @@ These checks validate **what role value is being assigned**, not **who has permi
 While not currently implemented, the permission-based architecture enables:
 
 ### User-Specific Permission Overrides
+
 ```typescript
 // Future possibility
 interface UserPermissionOverride {
@@ -231,6 +244,7 @@ interface UserPermissionOverride {
 ```
 
 ### Attribute-Based Access Control (ABAC)
+
 ```typescript
 // Future possibility
 function hasPermission(user: User, permission: Permission, resource?: Resource): boolean {

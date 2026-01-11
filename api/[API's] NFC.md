@@ -27,31 +27,35 @@ Retrieves user information by NFC UUID or user ID, increments scan count, and lo
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
 
 **URL Parameters:**
+
 - `uuid` (string, required): NFC UUID or numeric user ID
 
 **Query Parameters:**
+
 - `day` (string, optional): Specific day to fetch (`day1`, `day2`, `day3`)
-  - Default: Current global day (or `day1` if global day is `MUN-End`)
+    - Default: Current global day (or `day1` if global day is `MUN-End`)
 
 ### UUID Formats Accepted
 
 1. **NFC UUID (Recommended):** `kptfal4nobb-esj3nkod5g`
-   - Base36 alphanumeric separated by hyphen
-   - Pattern: `^[a-z0-9]{10,13}-[a-z0-9]{10,13}$`
-   - More secure, harder to guess
+    - Base36 alphanumeric separated by hyphen
+    - Pattern: `^[a-z0-9]{10,13}-[a-z0-9]{10,13}$`
+    - More secure, harder to guess
 
 2. **Numeric User ID:** `123`
-   - Returns 307 redirect with correct UUID
-   - Less secure but supported for compatibility
+    - Returns 307 redirect with correct UUID
+    - Less secure but supported for compatibility
 
 ### Response
 
 **Success (200 OK) - NFC UUID:**
+
 ```json
 {
   "user": {
@@ -89,6 +93,7 @@ Cookie: session_token=<token>
 ```
 
 **Success (307 Temporary Redirect) - Numeric User ID:**
+
 ```json
 {
   "redirect": true,
@@ -98,10 +103,12 @@ Cookie: session_token=<token>
 ```
 
 **Error (204 No Content):**
+
 - No response body if not authenticated
 - Security feature to avoid revealing valid UUIDs to unauthenticated users
 
 **Error (400 Bad Request):**
+
 ```json
 {
   "error": "Invalid NFC identifier"
@@ -109,6 +116,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -116,6 +124,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (404 Not Found):**
+
 ```json
 {
   "error": "NFC link not found"
@@ -123,6 +132,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (404 Not Found) - Not Approved:**
+
 ```json
 {
   "error": "User not approved"
@@ -135,9 +145,9 @@ Cookie: session_token=<token>
 - **Method:** GET
 - **Permission Check:** `hasPermission(user.role, "canViewUsers")`
 - **Side Effects:**
-  - Increments `scan_count` on nfc_links table
-  - Updates `last_scanned_at` timestamp
-  - Creates `nfc_scan` audit log entry
+    - Increments `scan_count` on nfc_links table
+    - Updates `last_scanned_at` timestamp
+    - Creates `nfc_scan` audit log entry
 - **Joins:** Fetches from users, day_records, nfc_links, roles tables
 - **Filter:** Only returns users with `approval_status = 'approved'`
 
@@ -166,6 +176,7 @@ Creates a new NFC link for an approved user.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -173,6 +184,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "userId": "550e8400-e29b-41d4-a716-446655440000"
@@ -180,11 +192,13 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `userId` (string, required): UUID of the user to create NFC link for
 
 ### Response
 
 **Success (201 Created):**
+
 ```json
 {
   "success": true,
@@ -200,6 +214,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request) - Invalid User ID:**
+
 ```json
 {
   "error": "Invalid userId"
@@ -207,6 +222,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request) - Already Has Link:**
+
 ```json
 {
   "error": "User already has an NFC link"
@@ -214,6 +230,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -221,6 +238,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden) - Insufficient Permissions:**
+
 ```json
 {
   "error": "Forbidden"
@@ -228,6 +246,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden) - Invalid CSRF:**
+
 ```json
 {
   "error": "Invalid CSRF token"
@@ -235,6 +254,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (404 Not Found) - User Not Found or Not Approved:**
+
 ```json
 {
   "error": "User not found or not approved"
@@ -248,10 +268,10 @@ X-CSRF-Token: <csrf-token>
 - **Permission Check:** `hasPermission(user.role, "canManageUsers")`
 - **CSRF:** Required via `validateCsrfFromRequest()`
 - **UUID Generation:** Uses `generateNfcUuid()` from crypto utilities
-- **Validation:** 
-  - User must exist
-  - User must have `approval_status = 'approved'`
-  - User must not already have an NFC link
+- **Validation:**
+    - User must exist
+    - User must have `approval_status = 'approved'`
+    - User must not already have an NFC link
 - **Audit Log:** Creates `nfc_link_create` entry
 
 ### Notes
@@ -279,7 +299,7 @@ X-CSRF-Token: <csrf-token>
 
 - **Character Set:** Lowercase letters (a-z) and digits (0-9) - base36
 - **Part 1 Length:** 10-13 characters
-- **Part 2 Length:** 10-13 characters  
+- **Part 2 Length:** 10-13 characters
 - **Separator:** Single hyphen (-)
 - **Total Length:** 21-27 characters (including hyphen)
 - **Case:** Always lowercase
@@ -288,6 +308,7 @@ X-CSRF-Token: <csrf-token>
 ### Validation
 
 The system validates UUIDs using:
+
 ```typescript
 export function isValidUUID(uuid: string): boolean {
     if (!uuid || typeof uuid !== 'string') return false
@@ -313,10 +334,10 @@ export function isValidUUID(uuid: string): boolean {
 
 ## Permission Requirements Summary
 
-| Endpoint | Permission | Dependencies | CSRF |
-|----------|-----------|--------------|------|
-| `GET /api/nfc/[uuid]` | `canViewUsers` | None | No |
-| `POST /api/nfc/link` | `canManageUsers` | `canViewAllUsers` | Yes |
+| Endpoint              | Permission       | Dependencies      | CSRF |
+|-----------------------|------------------|-------------------|------|
+| `GET /api/nfc/[uuid]` | `canViewUsers`   | None              | No   |
+| `POST /api/nfc/link`  | `canManageUsers` | `canViewAllUsers` | Yes  |
 
 ---
 
@@ -356,12 +377,15 @@ Print NFC card with UUID
 
 ### 204 No Content (Security Feature)
 
-When an unauthenticated user tries to access an NFC UUID, the system returns 204 No Content instead of 401 Unauthorized. This prevents attackers from:
+When an unauthenticated user tries to access an NFC UUID, the system returns 204 No Content instead of 401 Unauthorized.
+This prevents attackers from:
+
 - Enumerating valid UUIDs
 - Discovering which UUIDs exist in the database
 - Mapping NFC cards to users without authentication
 
 **Correct Flow:**
+
 ```
 Unauthenticated → GET /api/nfc/[uuid] → 204 No Content (no body)
 Authenticated but no permission → GET /api/nfc/[uuid] → 403 Forbidden

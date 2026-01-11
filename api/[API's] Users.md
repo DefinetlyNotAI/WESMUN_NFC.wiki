@@ -33,17 +33,20 @@ Retrieves all approved users with their day-specific profiles.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
 
 **Query Parameters:**
+
 - `day` (string, optional): Day to fetch (`day1`, `day2`, `day3`)
-  - Default: Current global day (or `day1` if global day is `MUN-End`)
+    - Default: Current global day (or `day1` if global day is `MUN-End`)
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "users": [
@@ -108,11 +111,13 @@ Exports user data as CSV or PDF.
 ### Request
 
 **GET Method - Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
 
 **GET Method - Query Parameters:**
+
 - `format` (string): `csv` or `pdf` (default: `csv`)
 - `day` (string, optional): Day to export (`day1`, `day2`, `day3`)
 - `bags` (string, optional): Filter by bags checked (`true` or `false`)
@@ -121,6 +126,7 @@ Cookie: session_token=<token>
 - `mode` (string, optional): `count` to get count only
 
 **POST Method - Body:**
+
 ```json
 {
   "format": "csv",
@@ -135,6 +141,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK) - CSV:**
+
 ```
 Content-Type: text/csv
 Content-Disposition: attachment; filename="users-export-2026-01-10.csv"
@@ -144,6 +151,7 @@ ID,Name,Email,Role,Bags Checked,Attendance,Food Received,Diet,Allergens
 ```
 
 **Success (200 OK) - PDF:**
+
 ```
 Content-Type: application/pdf
 Content-Disposition: attachment; filename="users-export-2026-01-10.pdf"
@@ -152,6 +160,7 @@ Content-Disposition: attachment; filename="users-export-2026-01-10.pdf"
 ```
 
 **Success (200 OK) - Count Mode:**
+
 ```json
 {
   "total": 150,
@@ -189,6 +198,7 @@ Updates a single user's profile, role, or data.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -196,9 +206,11 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **URL Parameters:**
+
 - `userId` (string, required): User UUID
 
 **Body:**
+
 ```json
 {
   "role": "security",
@@ -211,6 +223,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **All Fields Optional:**
+
 - `role` (string): New role (requires @wesmun.com email)
 - `diet` (string): `veg` or `nonveg`
 - `allergens` (string): Allergen information
@@ -221,6 +234,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true
@@ -228,6 +242,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error Responses:**
+
 - `400` - Invalid request or role
 - `401` - Unauthorized
 - `403` - Forbidden (e.g., trying to change non-wesmun email to non-user role)
@@ -265,17 +280,20 @@ Deletes a single user account.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 X-CSRF-Token: <csrf-token>
 ```
 
 **URL Parameters:**
+
 - `userId` (string, required): User UUID
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true
@@ -283,6 +301,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error Responses:**
+
 - `400` - Cannot delete self
 - `401` - Unauthorized
 - `403` - Cannot delete Emergency Admin
@@ -315,16 +334,17 @@ Updates multiple users simultaneously.
 - **Required Permission:** `canManageUsers` + field-specific permissions
 - **Permission Dependencies:** Requires `canViewAllUsers`
 - **Field-Level Validation:**
-  - `diet`: Requires `canUpdateDiet`
-  - `allergens`: Requires `canUpdateAllergens`
-  - `bags_checked`: Requires `canSetBagsChecked` or `canUnsetBagsChecked` (depending on value)
-  - `attendance`: Requires `canSetAttendance` or `canUnsetAttendance`
-  - `received_food`: Requires `canSetFoodReceived` or `canUnsetFoodReceived`
+    - `diet`: Requires `canUpdateDiet`
+    - `allergens`: Requires `canUpdateAllergens`
+    - `bags_checked`: Requires `canSetBagsChecked` or `canUnsetBagsChecked` (depending on value)
+    - `attendance`: Requires `canSetAttendance` or `canUnsetAttendance`
+    - `received_food`: Requires `canSetFoodReceived` or `canUnsetFoodReceived`
 - **CSRF Protection:** Required
 
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -332,6 +352,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "userIds": ["user-id-1", "user-id-2"],
@@ -345,6 +366,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `userIds` (string[], required): Array of user UUIDs
 - `role` (string, optional): New role (requires all users have @wesmun.com emails)
 - `diet`, `allergens`, `bags_checked`, `attendance`, `received_food` (optional)
@@ -352,6 +374,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -361,6 +384,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error Responses:**
+
 - `400` - Invalid userIds or parameters
 - `401` - Unauthorized
 - `403` - Insufficient permissions or invalid role for email domain
@@ -398,6 +422,7 @@ Deletes multiple users simultaneously.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -405,6 +430,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "userIds": ["user-id-1", "user-id-2", "user-id-3"]
@@ -414,6 +440,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -424,6 +451,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `deleted` (number): Count of successfully deleted users
 - `forbidden` (string[]): User IDs that couldn't be deleted (protected roles, self, wesmun emails)
 - `missing` (string[]): User IDs not found
@@ -434,9 +462,9 @@ X-CSRF-Token: <csrf-token>
 - **Permission Check:** `hasPermission(user.role, "canManageUsers")`
 - **Protection:** Uses `isProtectedRole()` to prevent deleting admin, security, overseer
 - **Restrictions:**
-  - Cannot delete self
-  - Cannot delete protected roles (admin, security, overseer)
-  - **Cannot delete @wesmun.com emails**
+    - Cannot delete self
+    - Cannot delete protected roles (admin, security, overseer)
+    - **Cannot delete @wesmun.com emails**
 
 ### Notes
 
@@ -461,6 +489,7 @@ Creates multiple authenticated users with login credentials.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -468,6 +497,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "users": [
@@ -482,6 +512,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **User Object Fields:**
+
 - `email` (string, required): Must be @wesmun.com
 - `name` (string, required): User's full name
 - `password` (string, required): Min 6 characters
@@ -490,6 +521,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -534,6 +566,7 @@ Creates a single data-only user (no login credentials).
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -541,6 +574,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "email": "attendee@example.com",
@@ -551,6 +585,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `email` (string, required): Cannot be @wesmun.com
 - `name` (string, required): User's full name
 - `diet` (string, optional): `veg` or `nonveg` (default: nonveg)
@@ -559,6 +594,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (201 Created):**
+
 ```json
 {
   "success": true,
@@ -601,6 +637,7 @@ Creates multiple data-only users simultaneously.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -608,6 +645,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "users": [
@@ -629,6 +667,7 @@ X-CSRF-Token: <csrf-token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -665,17 +704,17 @@ X-CSRF-Token: <csrf-token>
 
 ## Permission Requirements Summary
 
-| Endpoint | Base Permission | Additional Permissions | Dependencies |
-|----------|----------------|----------------------|--------------|
-| `GET /api/users/get` | `canViewAllUsers` | None | None |
-| `GET/POST /api/users/export` | `canViewAllUsers` | None | None |
-| `PATCH /api/users/create/[userId]` | `canManageUsers` | Field-specific | `canViewAllUsers` |
-| `DELETE /api/users/create/[userId]` | `canManageUsers` | None | `canViewAllUsers` |
-| `PATCH /api/users/bulk/update` | `canManageUsers` | Field-specific | `canViewAllUsers` |
-| `POST /api/users/bulk/delete` | `canManageUsers` | None | `canViewAllUsers` |
-| `POST /api/users/create/users/bulk` | `canManageUsers` | None | `canViewAllUsers` |
-| `POST /api/users/create/dataOnly` | `canManageUsers` | None | `canViewAllUsers` |
-| `POST /api/users/create/dataOnly/bulk` | `canManageUsers` | None | `canViewAllUsers` |
+| Endpoint                               | Base Permission   | Additional Permissions | Dependencies      |
+|----------------------------------------|-------------------|------------------------|-------------------|
+| `GET /api/users/get`                   | `canViewAllUsers` | None                   | None              |
+| `GET/POST /api/users/export`           | `canViewAllUsers` | None                   | None              |
+| `PATCH /api/users/create/[userId]`     | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
+| `DELETE /api/users/create/[userId]`    | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `PATCH /api/users/bulk/update`         | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
+| `POST /api/users/bulk/delete`          | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `POST /api/users/create/users/bulk`    | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `POST /api/users/create/dataOnly`      | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `POST /api/users/create/dataOnly/bulk` | `canManageUsers`  | None                   | `canViewAllUsers` |
 
 ### Field-Specific Permissions
 
@@ -699,37 +738,39 @@ These field permissions are validated in `PATCH /api/users/bulk/update` endpoint
 ### Email Domain Rules
 
 - **@wesmun.com emails:**
-  - Can have security, overseer, or admin roles
-  - Cannot be assigned 'user' role
-  - Cannot be bulk deleted (must delete individually)
-  - Can have passwords (can log in)
+    - Can have security, overseer, or admin roles
+    - Cannot be assigned 'user' role
+    - Cannot be bulk deleted (must delete individually)
+    - Can have passwords (can log in)
 
 - **Non-wesmun emails:**
-  - Always assigned 'user' role
-  - Cannot have other roles
-  - Data-only (no passwords)
-  - Can be bulk deleted
+    - Always assigned 'user' role
+    - Cannot have other roles
+    - Data-only (no passwords)
+    - Can be bulk deleted
 
 ### Day-Specific vs Global Fields
 
 - **Global (applies to all days):**
-  - diet
-  - allergens
-  
+    - diet
+    - allergens
+
 - **Day-Specific (current day only):**
-  - bags_checked
-  - attendance
-  - received_food
+    - bags_checked
+    - attendance
+    - received_food
 
 ### Protected Accounts
 
 Cannot be bulk deleted:
+
 - Self (current user)
 - Protected roles: admin, security, overseer
 - @wesmun.com email accounts
 - Emergency admin
 
 Can be individually deleted:
+
 - Any role except emergency admin
 - @wesmun.com members (via singular endpoint)
 
@@ -746,6 +787,7 @@ All endpoints follow consistent error response format:
 ```
 
 Common HTTP status codes:
+
 - `200` - Success
 - `201` - Created
 - `400` - Bad Request (invalid parameters)

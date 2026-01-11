@@ -12,8 +12,8 @@ Retrieves all users pending approval.
 
 ### Authentication
 
-- **Required:** Yes  
-- **Required Permission:** `canApproveUsers`  
+- **Required:** Yes
+- **Required Permission:** `canApproveUsers`
 - **Permission Dependencies:** Requires `canViewAdminPanel`
 
 ### Request
@@ -83,7 +83,7 @@ Approves or rejects a pending user.
 
 ### Authentication
 
-- **Required:** Yes  
+- **Required:** Yes
 - **Required Permission:** `canApproveUsers`
 - **Permission Dependencies:** Requires `canViewAdminPanel`
 - **CSRF Protection:** Required
@@ -108,6 +108,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `userId` (string, required): UUID of the user to approve/reject
 - `approved` (boolean, required): `true` to approve, `false` to reject
 
@@ -170,8 +171,8 @@ X-CSRF-Token: <csrf-token>
 - **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
 - **CSRF Validation:** Required via `validateCsrfFromRequest()`
 - **Database Updates:**
-  - Sets `approval_status` to 'approved' or 'rejected'
-  - Records `updated_at` timestamp
+    - Sets `approval_status` to 'approved' or 'rejected'
+    - Records `updated_at` timestamp
 - **Audit Log:** Creates entry with action "user_approved" or "user_rejected"
 
 ### Notes
@@ -203,28 +204,29 @@ X-CSRF-Token: <csrf-token>
 ### Post-Approval
 
 - **Approved users:**
-  - Can log in immediately
-  - Default role: "user" (or "security" for @wesmun.com emails)
-  - Profile and day records created automatically
-  - Receive full system access per role permissions
+    - Can log in immediately
+    - Default role: "user" (or "security" for @wesmun.com emails)
+    - Profile and day records created automatically
+    - Receive full system access per role permissions
 
 - **Rejected users:**
-  - Cannot log in
-  - Account remains in database but inactive
-  - Can be approved later if needed
+    - Cannot log in
+    - Account remains in database but inactive
+    - Can be approved later if needed
 
 ---
 
 ## Permission Requirements Summary
 
-| Endpoint | Permission | Dependencies |
-|----------|-----------|--------------|
-| `GET /api/admin/getPending` | `canApproveUsers` | `canViewAdminPanel` |
+| Endpoint                      | Permission        | Dependencies        |
+|-------------------------------|-------------------|---------------------|
+| `GET /api/admin/getPending`   | `canApproveUsers` | `canViewAdminPanel` |
 | `POST /api/admin/approveUser` | `canApproveUsers` | `canViewAdminPanel` |
 
 **Note:** The `canApproveUsers` permission requires `canViewAdminPanel` as the approval UI is part of the admin panel.
-    - Can be deleted manually by admin if needed
-    - No notification sent (would need to be implemented)
+
+- Can be deleted manually by admin if needed
+- No notification sent (would need to be implemented)
 
 ---
 

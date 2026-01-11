@@ -1,0 +1,140 @@
+{
+  "title": "NFC WESMUN Wiki",
+  "description": "Comprehensive documentation for the NFC WESMUN system",
+  "sections": [
+    {
+      "name": "Getting Started",
+      "order": 1,
+      "items": [
+        {
+          "title": "Home",
+          "path": "Home.md",
+          "order": 1
+        }
+      ]
+    },
+    {
+      "name": "Development Guides",
+      "order": 2,
+      "items": [
+        {
+          "title": "System Security Overview",
+          "path": "development/[Development] Security.md",
+          "order": 1
+        },
+        {
+          "title": "Permissions Model (PBAC)",
+          "path": "development/[Development] PBAC System.md",
+          "order": 2
+        },
+        {
+          "title": "Permission Definitions",
+          "path": "development/[Development] Permissions.md",
+          "order": 3
+        },
+        {
+          "title": "Emergency Admin Bypass",
+          "path": "development/[Development] Emergency Admin Bypass.md",
+          "order": 4
+        },
+        {
+          "title": "CSRF Protection",
+          "path": "development/[Development] CSRF Protection.md",
+          "order": 5
+        },
+        {
+          "title": "CSRF Examples",
+          "path": "development/[Development] CSRF Examples.md",
+          "order": 6
+        },
+        {
+          "title": "Day-Based Record System",
+          "path": "development/[Development] Day-Based Record System.md",
+          "order": 7
+        },
+        {
+          "title": "Data Types",
+          "path": "development/[Development] Data Types.md",
+          "order": 8
+        },
+        {
+          "title": "Database Naming Conventions",
+          "path": "development/[Development] Database Naming Conventions.md",
+          "order": 9
+        },
+        {
+          "title": "Error Handling",
+          "path": "development/[Development] Error Handling.md",
+          "order": 10
+        },
+        {
+          "title": "Statistics Dashboard",
+          "path": "development/[Development] Statistics Dashboard.md",
+          "order": 11
+        },
+        {
+          "title": "Sync Notifications",
+          "path": "development/[Development] Sync Notif.md",
+          "order": 12
+        },
+        {
+          "title": "Bulk User Creation",
+          "path": "development/[Development] Bulk User Creation.md",
+          "order": 13
+        }
+      ]
+    },
+    {
+      "name": "API Documentation",
+      "order": 3,
+      "items": [
+        {
+          "title": "Authentication APIs",
+          "path": "api/[API's] Authentication.md",
+          "order": 1
+        },
+        {
+          "title": "Users APIs",
+          "path": "api/[API's] Users.md",
+          "order": 2
+        },
+        {
+          "title": "NFC APIs",
+          "path": "api/[API's] NFC.md",
+          "order": 3
+        },
+        {
+          "title": "Admin APIs",
+          "path": "api/[API's] Admin.md",
+          "order": 4
+        },
+        {
+          "title": "Audit APIs",
+          "path": "api/[API's] Audit.md",
+          "order": 5
+        },
+        {
+          "title": "Statistics & Alerts APIs",
+          "path": "api/[API's] Statistics & Alerts.md",
+          "order": 6
+        }
+      ]
+    },
+    {
+      "name": "Scripts",
+      "order": 4,
+      "items": [
+        {
+          "title": "Script Basics",
+          "path": "scripts/[Scripts] Basics.md",
+          "order": 1
+        },
+        {
+          "title": "SyncDB",
+          "path": "scripts/[Scripts] syncDB.md",
+          "order": 2
+        }
+      ]
+    }
+  ]
+}

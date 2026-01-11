@@ -154,9 +154,9 @@ import {SyncProvider} from "@/components/syncProvider";
 
 export default async function AdminPage() {
     return (
-        <SyncProvider enabled = {true} >
-            <AdminPanel />
-            </SyncProvider>
+        <SyncProvider enabled={true}>
+            <AdminPanel/>
+        </SyncProvider>
     );
 }
 ```

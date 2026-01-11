@@ -28,11 +28,13 @@ Registers a new user account (pending approval).
 ### Request
 
 **Headers:**
+
 ```
 Content-Type: application/json
 ```
 
 **Body:**
+
 ```json
 {
   "email": "user@example.com",
@@ -42,6 +44,7 @@ Content-Type: application/json
 ```
 
 **Fields:**
+
 - `email` (string, required): User's email address (must not be @wesmun.com)
 - `name` (string, required): User's full name
 - `password` (string, required): Password (minimum 6 characters)
@@ -49,6 +52,7 @@ Content-Type: application/json
 ### Response
 
 **Success (201 Created):**
+
 ```json
 {
   "success": true,
@@ -58,6 +62,7 @@ Content-Type: application/json
 ```
 
 **Error (400 Bad Request) - Invalid Email:**
+
 ```json
 {
   "error": "Invalid email address"
@@ -65,6 +70,7 @@ Content-Type: application/json
 ```
 
 **Error (400 Bad Request) - Wesmun Email:**
+
 ```json
 {
   "error": "Wesmun email addresses cannot register through this endpoint"
@@ -72,6 +78,7 @@ Content-Type: application/json
 ```
 
 **Error (400 Bad Request) - Password Too Short:**
+
 ```json
 {
   "error": "Password must be at least 6 characters"
@@ -79,6 +86,7 @@ Content-Type: application/json
 ```
 
 **Error (409 Conflict) - Email Exists:**
+
 ```json
 {
   "error": "Email already registered"
@@ -86,6 +94,7 @@ Content-Type: application/json
 ```
 
 **Error (429 Too Many Requests):**
+
 ```json
 {
   "error": "Too many registration attempts. Please try again later."
@@ -124,11 +133,13 @@ Authenticates a user and creates a session.
 ### Request
 
 **Headers:**
+
 ```
 Content-Type: application/json
 ```
 
 **Body:**
+
 ```json
 {
   "email": "user@wesmun.com",
@@ -137,12 +148,14 @@ Content-Type: application/json
 ```
 
 **Fields:**
+
 - `email` (string, required): User's email address
 - `password` (string, required): User's password
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -158,6 +171,7 @@ Content-Type: application/json
 ```
 
 **Success (200 OK) - Emergency Admin:**
+
 ```json
 {
   "success": true,
@@ -173,6 +187,7 @@ Content-Type: application/json
 ```
 
 **Error (400 Bad Request) - Data-Only Account:**
+
 ```json
 {
   "error": "Data-only accounts cannot sign in. Please contact your administrator."
@@ -180,6 +195,7 @@ Content-Type: application/json
 ```
 
 **Error (401 Unauthorized) - Invalid Credentials:**
+
 ```json
 {
   "error": "Invalid email or password"
@@ -187,6 +203,7 @@ Content-Type: application/json
 ```
 
 **Error (403 Forbidden) - Not Approved:**
+
 ```json
 {
   "error": "Account pending approval"
@@ -194,6 +211,7 @@ Content-Type: application/json
 ```
 
 **Error (403 Forbidden) - Rejected:**
+
 ```json
 {
   "error": "Account has been rejected"
@@ -201,6 +219,7 @@ Content-Type: application/json
 ```
 
 **Error (429 Too Many Requests):**
+
 ```json
 {
   "error": "Too many login attempts. Please try again later."
@@ -255,6 +274,7 @@ Invalidates the current session.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
@@ -262,6 +282,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -270,6 +291,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Not authenticated"
@@ -303,6 +325,7 @@ Validates current session and returns user information.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
@@ -310,6 +333,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -323,6 +347,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -361,6 +386,7 @@ Gets a CSRF token for protected operations.
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "token": "csrf-token-here"
@@ -397,6 +423,7 @@ Gets a CSRF token for protected operations.
 ### Session Table
 
 Sessions stored in database with:
+
 - `token` - Unique session identifier
 - `user_id` - Associated user
 - `created_at` - When session was created
@@ -405,6 +432,7 @@ Sessions stored in database with:
 ### Session Validation
 
 On each request to protected endpoint:
+
 1. Extract session_token from cookie
 2. Look up session in database
 3. Check if session exists and not expired
@@ -433,6 +461,7 @@ On each request to protected endpoint:
 ### Protected Endpoints
 
 All endpoints that modify data require CSRF:
+
 - POST, PATCH, DELETE methods
 - Excludes GET requests
 - Validated via `validateCsrfFromRequest()`
@@ -451,14 +480,14 @@ All endpoints that modify data require CSRF:
 ### Registration
 
 - **Limit:** 5 attempts per IP per hour
-- **Window:** Rolling 1 hour window
+- **Window:** Rolling 1-hour window
 - **Storage:** In-memory (resets on server restart)
 - **Response:** 429 Too Many Requests
 
 ### Login
 
 - **Limit:** 10 attempts per IP per 15 minutes
-- **Window:** Rolling 15 minute window
+- **Window:** Rolling 15-minute window
 - **Storage:** In-memory (resets on server restart)
 - **Response:** 429 Too Many Requests
 
@@ -471,16 +500,16 @@ const attempts = new Map<string, { count: number; resetAt: number }>()
 function isRateLimited(ip: string, maxAttempts: number, windowMs: number): boolean {
     const now = Date.now()
     const record = attempts.get(ip)
-    
+
     if (!record || now > record.resetAt) {
-        attempts.set(ip, { count: 1, resetAt: now + windowMs })
+        attempts.set(ip, {count: 1, resetAt: now + windowMs})
         return false
     }
-    
+
     if (record.count >= maxAttempts) {
         return true
     }
-    
+
     record.count++
     return false
 }
@@ -560,6 +589,7 @@ All auth endpoints return consistent error format:
 ### Client Handling
 
 Recommended client error handling:
+
 - `401` → Redirect to login page
 - `403` → Show "not approved" or "access denied" message
 - `429` → Show "try again later" message

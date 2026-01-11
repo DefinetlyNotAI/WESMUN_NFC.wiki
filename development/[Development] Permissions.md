@@ -62,7 +62,8 @@ export type Permission =
 ### Administrative Permissions (System State Modification)
 
 - **canManageUsers**: Full user management actions (create, update, delete, bulk operations, role changes where allowed)
-- **canApproveUsers**: Can approve or reject pending users (Admin approval queue and related endpoints) - *Note: Currently defined but approval endpoints use `canManageUsers` instead*
+- **canApproveUsers**: Can approve or reject pending users (Admin approval queue and related endpoints) - *Note:
+  Currently defined but approval endpoints use `canManageUsers` instead*
 - **canUpdateGlobalDayState**: Can update the global day state (day1, day2, day3, MUN-End)
 - **canModifyAuditLogs**: Can modify or delete audit logs (not granted to any role by default)
 - **canModifyAlerts**: Can modify or delete alert logs (not granted to any role by default)
@@ -107,7 +108,8 @@ canUpdateFoodReceived(role: UserRole, value: boolean): boolean
 canUpdateField(role: UserRole, field: "diet" | "allergens"): boolean
 ```
 
-Check if a role can update specific fields. For boolean fields, this enforces separate permissions for setting and unsetting values.
+Check if a role can update specific fields. For boolean fields, this enforces separate permissions for setting and
+unsetting values.
 
 **Examples:**
 
@@ -134,7 +136,8 @@ if (canUpdateField(role, "diet")) {
 isProtectedRole(role: UserRole): boolean
 ```
 
-Check if a user with the given role is protected from deletion in bulk operations. Protected users include those with elevated permissions (admin, security, overseer).
+Check if a user with the given role is protected from deletion in bulk operations. Protected users include those with
+elevated permissions (admin, security, overseer).
 
 **Example:**
 
@@ -153,7 +156,7 @@ import {NextResponse} from "next/server"
 
 export async function GET(request: Request) {
     const user = await getCurrentUser()
-    
+
     if (!user) {
         return NextResponse.json({error: "Unauthorized"}, {status: 401})
     }
@@ -231,7 +234,8 @@ This section documents the actual permission requirements for all pages and API 
 | `/alerts`     | `canViewAlerts`                                                                | Security alerts view                                |
 | `/audit`      | `canViewAuditLogs`                                                             | Audit logs viewer                                   |
 
-**Note**: The admin page requires multiple permissions because the AdminPanel component uses various APIs that each have their own permission requirements.
+**Note**: The admin page requires multiple permissions because the AdminPanel component uses various APIs that each have
+their own permission requirements.
 
 ### API Endpoints
 
@@ -261,7 +265,6 @@ This section documents the actual permission requirements for all pages and API 
 |-------------------|--------|------------------------|-------------------------------------------------|
 | `/api/nfc/[uuid]` | GET    | `canViewUsers`         | Get user data by NFC UUID (scans automatically) |
 | `/api/nfc/link`   | POST   | `canManageUsers`       | Create NFC link for user                        |
-
 
 #### Stats & Monitoring APIs
 
@@ -308,12 +311,14 @@ When updating user profiles, client components check fine-grained permissions:
 | `allergens`     | `canUpdateAllergens` | `canUpdateAllergens`   | Admin only can update                       |
 
 **Implementation Location**: These checks are performed in:
-- Client: `components/nfc/nfcScanView.tsx` 
+
+- Client: `components/nfc/nfcScanView.tsx`
 - Server: `app/api/users/bulk/update/route.ts`
 
 ### Permission Check Patterns
 
 #### Server-Side (API Routes)
+
 ```typescript
 const user = await getCurrentUser()
 if (!user) {
@@ -325,6 +330,7 @@ if (!hasPermission(user.role, "canViewAllUsers")) {
 ```
 
 #### Server-Side (Pages)
+
 ```typescript
 const user = await getCurrentUser()
 if (!user) {
@@ -336,6 +342,7 @@ if (!hasPermission(user.role, "canViewAdminPanel")) {
 ```
 
 #### Client-Side (React Components)
+
 ```typescript
 const canSetBags = canUpdateBagsChecked(userRole as UserRole, true)
 const canUnsetBags = canUpdateBagsChecked(userRole as UserRole, false)
@@ -393,9 +400,9 @@ To add a new permission:
    ```
 
 5. **Update this documentation** to reflect the new permission in:
-   - Permission Definitions section
-   - Role Permission Matrix
-   - API/Page permissions table (if applicable)
+    - Permission Definitions section
+    - Role Permission Matrix
+    - API/Page permissions table (if applicable)
 
 ## Best Practices
 

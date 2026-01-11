@@ -24,7 +24,8 @@ includes:
 
 In depth wiki pages for each section can be found linked below.
 
-> Note: Emergency admin users bypass all permission checks automatically. See [Emergency Admin Bypass](development/%5BDevelopment%5D%20Emergency%20Admin%20Bypass.md) for details.
+> Note: Emergency admin users bypass all permission checks automatically.
+> See [Emergency Admin Bypass](development/%5BDevelopment%5D%20Emergency%20Admin%20Bypass.md) for details.
 
 ### Authentication (4 endpoints)
 
@@ -209,7 +210,7 @@ const blob = await exportRes.blob();
 ### Environment Variables
 
 ```env
-DATABASE_URL=postgresql://...
+DATABASE_URL=postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmode=require
 SESSION_SECRET=random-secret-key
 EMERGENCY_ADMIN_PASSWORD=password-for-super-admin
 EMERGENCY_ADMIN_USERNAME=admin@wesmun.com

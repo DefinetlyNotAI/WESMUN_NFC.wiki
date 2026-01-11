@@ -23,7 +23,7 @@ This project follows a strict naming convention strategy to maintain code qualit
                   │
                   ▼
 ┌─────────────────────────────────────────┐
-│         PostgreSQL Database             │
+│   Neon Serverless PostgreSQL 17.7       │
 │         (snake_case)                    │
 │                                         │
 │  user_id, created_at, bags_checked, etc.│

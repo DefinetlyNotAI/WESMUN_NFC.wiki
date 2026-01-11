@@ -70,12 +70,12 @@ A unified database management tool that handles setup, health checks, and day st
 
 **Secrets Required:**
 
-- `DATABASE_URL` - PostgreSQL connection string
+- `DATABASE_URL` - Neon PostgreSQL connection string
 
 **Example DATABASE_URL:**
 
 ```
-postgresql://username:password@host:port/database?sslmode=require
+postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmode=require
 ```
 
 ## Usage

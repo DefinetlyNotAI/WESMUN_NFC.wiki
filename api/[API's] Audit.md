@@ -27,11 +27,13 @@ Retrieves audit logs with filtering and pagination.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 ```
 
 **Query Parameters:**
+
 - `limit` (number, optional): Results per page (1-500, default: 100)
 - `offset` (number, optional): Skip N results (default: 0)
 - `action` (string, optional): Filter by action type
@@ -40,6 +42,7 @@ Cookie: session_token=<token>
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "logs": [
@@ -69,6 +72,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (400 Bad Request):**
+
 ```json
 {
   "error": "Invalid limit parameter"
@@ -76,6 +80,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -83,6 +88,7 @@ Cookie: session_token=<token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -100,6 +106,7 @@ Cookie: session_token=<token>
 ### Audit Log Actions
 
 Common action types:
+
 - `nfc_scan` - NFC card scanned
 - `profile_update` - User updated own profile
 - `profile_update_admin` - Admin updated user profile
@@ -136,17 +143,20 @@ Deletes a single audit log entry.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 X-CSRF-Token: <csrf-token>
 ```
 
 **URL Parameters:**
+
 - `id` (string, required): Audit log ID
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true
@@ -154,6 +164,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -161,6 +172,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -168,6 +180,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (404 Not Found):**
+
 ```json
 {
   "error": "Audit log not found"
@@ -204,6 +217,7 @@ Deletes multiple audit log entries.
 ### Request
 
 **Headers:**
+
 ```
 Cookie: session_token=<token>
 Content-Type: application/json
@@ -211,6 +225,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
+
 ```json
 {
   "logIds": [123, 456, 789]
@@ -218,11 +233,13 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Fields:**
+
 - `logIds` (number[], required): Array of audit log IDs to delete
 
 ### Response
 
 **Success (200 OK):**
+
 ```json
 {
   "success": true,
@@ -231,6 +248,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request) - Invalid IDs:**
+
 ```json
 {
   "error": "Invalid log IDs"
@@ -238,6 +256,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (400 Bad Request) - No Valid IDs:**
+
 ```json
 {
   "error": "No valid log IDs provided"
@@ -245,6 +264,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "error": "Unauthorized"
@@ -252,6 +272,7 @@ X-CSRF-Token: <csrf-token>
 ```
 
 **Error (403 Forbidden):**
+
 ```json
 {
   "error": "Forbidden"
@@ -279,13 +300,14 @@ X-CSRF-Token: <csrf-token>
 
 ## Permission Requirements Summary
 
-| Endpoint | Permission | Dependencies | CSRF |
-|----------|-----------|--------------|------|
-| `GET /api/audit` | `canViewAuditLogs` | None | No |
-| `DELETE /api/audit/[id]` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes |
-| `DELETE /api/audit/bulkDelete` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes |
+| Endpoint                       | Permission           | Dependencies       | CSRF |
+|--------------------------------|----------------------|--------------------|------|
+| `GET /api/audit`               | `canViewAuditLogs`   | None               | No   |
+| `DELETE /api/audit/[id]`       | `canModifyAuditLogs` | `canViewAuditLogs` | Yes  |
+| `DELETE /api/audit/bulkDelete` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes  |
 
-**IMPORTANT:** By default, **no role** has `canModifyAuditLogs` permission. This is intentional to maintain audit log immutability for security and compliance.
+**IMPORTANT:** By default, **no role** has `canModifyAuditLogs` permission. This is intentional to maintain audit log
+immutability for security and compliance.
 
 ---
 
@@ -309,6 +331,7 @@ X-CSRF-Token: <csrf-token>
 ### Denormalization
 
 Actor and target user names/emails are **denormalized** (stored directly in audit_logs):
+
 - Preserves historical data even if users are deleted
 - Allows searching without joining users table
 - Provides accurate audit trail at time of action
@@ -317,6 +340,7 @@ Actor and target user names/emails are **denormalized** (stored directly in audi
 ### Details Field Examples
 
 **NFC Scan:**
+
 ```json
 {
   "uuid": "kptfal4nobb-esj3nkod5g"
@@ -324,6 +348,7 @@ Actor and target user names/emails are **denormalized** (stored directly in audi
 ```
 
 **Role Update:**
+
 ```json
 {
   "oldRole": "user",
@@ -333,6 +358,7 @@ Actor and target user names/emails are **denormalized** (stored directly in audi
 ```
 
 **Global Day State Update:**
+
 ```json
 {
   "previousDay": "day1",
@@ -341,6 +367,7 @@ Actor and target user names/emails are **denormalized** (stored directly in audi
 ```
 
 **Bulk Delete Audit Logs:**
+
 ```json
 {
   "logIds": [123, 456, 789],
@@ -355,6 +382,7 @@ Actor and target user names/emails are **denormalized** (stored directly in audi
 ### Immutability
 
 Audit logs are designed to be **immutable** by default:
+
 - No role has `canModifyAuditLogs` by default
 - UI shows delete buttons only to users with permission
 - Even with permission, deletions create new audit entries
@@ -378,6 +406,7 @@ Audit logs are designed to be **immutable** by default:
 ### Audit Trail of Audit Modifications
 
 When audit logs are deleted:
+
 1. Original logs are removed from database
 2. New audit log created with action `audit_log_delete`
 3. Details include list of deleted log IDs
@@ -409,6 +438,7 @@ This ensures a complete audit trail even when logs are modified.
 ### For Security Monitoring
 
 Look for patterns indicating security issues:
+
 - Repeated failed login attempts (not in audit logs, check auth logs)
 - Unusual NFC scan patterns (many scans by non-security users)
 - Unauthorized role changes
