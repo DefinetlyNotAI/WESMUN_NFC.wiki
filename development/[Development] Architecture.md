@@ -14,21 +14,161 @@ flowchart TB
 %% ===================================================================
 %% CLEANER TOP-TO-BOTTOM ARCHITECTURE DIAGRAM (LINTER SAFE)
 %% ===================================================================
-    CLIENT["🌐 CLIENT LAYER\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nBrowser/Mobile App (React + Capacitor)\n\nComponents:\n• Auth (SignIn, Session, SignOut)\n• Users Management View\n• NFC Scanner\n• Admin Panel\n• Audit Logs Viewer\n• Statistics Dashboard\n• Day System Control\n\nState Management:\n• Hooks: useSync, useSyncNotification\n• Context: SessionProvider, ThemeProvider\n• Cookies: session_token, csrf_token (HttpOnly)\n\nNative Features:\n• Android/iOS builds\n• Network detection\n• Offline support"]
-    FRONTEND["⚛️ FRONTEND LAYER\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nNext.js App Router (Server Components)\n\nPages:\n/ → Dashboard\n/auth/signin → Login\n/users → User Management\n/nfc/[uuid] → NFC Profile View\n/scan → Scanner Interface\n/admin → Admin Dashboard\n/audit → Audit Logs\n/stats → Statistics\n/alerts → System Alerts"]
-    API["🔌 API LAYER\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nNext.js Route Handlers (REST APIs)\n\nAuth APIs:\n• POST /api/auth/login (session creation)\n• POST /api/auth/logout (session termination)\n• POST /api/auth/register (user registration)\n• GET /api/auth/validateUser (session check)\n• GET /api/auth/csrf (token generation)\n\nUser APIs:\n• GET /api/users/get (fetch users)\n• POST /api/users/create/[userId]\n• POST /api/users/bulk/create\n• PATCH /api/users/bulk/update\n• DELETE /api/users/bulk/delete\n• GET /api/users/export (PDF)\n\nNFC APIs:\n• GET /api/nfc/[uuid] (scan resolution)\n• PATCH /api/nfc/[uuid]/update\n• POST /api/nfc/link\n\nAdmin APIs:\n• POST /api/admin/approveUser\n• GET /api/admin/getPending\n\nSystem APIs:\n• GET /api/daySystem/globalState/get\n• POST /api/daySystem/globalState/update\n• GET /api/get/stats\n• GET /api/get/alerts\n• GET /api/get/syncVersion"]
-    BLL["🧠 BUSINESS LOGIC LAYER\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nlib/ folder (Server-only modules)\n\nAuthentication (lib/server/utils/auth.ts):\n• loginUser() → password hash, session creation\n• registerUser() → email validation, approval flow\n• validateSession() → token verification\n• getCurrentUser() → session resolution\n\nSecurity:\n• CSRF: generateCsrfToken(), validateCsrfToken()\n• Permissions: hasPermission(), role-based checks\n• Rate limiting enforcement\n\nDay System (lib/server/utils/daySys.ts):\n• getGlobalDayState()\n• setGlobalDayState()\n\nAudit (lib/server/utils/audit.ts):\n• createAuditLog() → automatic logging\n• Actor/target resolution\n\nDatabase Core (lib/server/utils/db.ts):\n• query() → parameterized SQL execution\n• Neon serverless client (lazy init)\n• Auto snake_case → camelCase\n\nData Access:\n• User CRUD operations\n• Day records management\n• NFC operations\n• Alert detection\n• PDF export (pdf-lib)"]
-    DATABASE["🗄️ DATABASE LAYER\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nNeon Serverless PostgreSQL (TCP/IP over TLS)\n\nCore Tables:\n• roles (id, name, description)\n• users (id, email, name, role_id, password_hash, approval_status, approved_by)\n\nDay-Based System:\n• day_records (user_id, day, bags_checked, attendance, received_food, diet) UNIQUE(user_id, day)\n• global_day_config (id=1 singleton, current_day, updated_at, updated_by)\n\nAuthentication:\n• session_tokens (user_id, token_hash, expires_at)\n• rate_limits (identifier, action, count, window_start)\n\nTracking:\n• nfc_links (user_id, uuid, scan_count) UNIQUE(uuid)\n• audit_logs (actor_id, target_user_id, action, details JSONB, ip_address INET, snapshots)\n• admin_alerts (alert_type, severity, title, status)\n\nViews: daily_statistics (aggregated stats)\n\nFunctions:\n• update_updated_at_column() → auto timestamps\n• migrate_profiles_to_day1() → migration helper\n\nInfrastructure:\n• Auto-scaling, Connection pooling\n• PgBouncer (optional)"]
-    INFRA["🌍 INFRASTRUCTURE\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n• HTTPS/TLS (secure transport)\n• Vercel Edge Network (API hosting)\n• Vercel Analytics (monitoring)\n• Capacitor Native APIs (mobile)"]
+    CLIENT["🌐 CLIENT LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Browser/Mobile App (React + Capacitor)
+
+Components:
+• Auth (SignIn, Session, SignOut)
+• Users Management View
+• NFC Scanner
+• Admin Panel
+• Audit Logs Viewer
+• Statistics Dashboard
+• Day System Control
+
+State Management:
+• Hooks: useSync, useSyncNotification
+• Context: SessionProvider, ThemeProvider
+• Cookies: session_token, csrf_token (HttpOnly)
+
+Native Features:
+• Android/iOS builds
+• Network detection
+• Offline support"]
+    FRONTEND["⚛️ FRONTEND LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Next.js App Router (Server Components)
+
+Pages:
+/ → Dashboard
+/auth/signin → Login
+/users → User Management
+/nfc/[uuid] → NFC Profile View
+/scan → Scanner Interface
+/admin → Admin Dashboard
+/audit → Audit Logs
+/stats → Statistics
+/alerts → System Alerts"]
+    API["🔌 API LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Next.js Route Handlers (REST APIs)
+
+Auth APIs:
+• POST /api/auth/login (session creation)
+• POST /api/auth/logout (session termination)
+• POST /api/auth/register (user registration)
+• GET /api/auth/validateUser (session check)
+• GET /api/auth/csrf (token generation)
+
+User APIs:
+• GET /api/users/get (fetch users)
+• POST /api/users/create/[userId]
+• POST /api/users/bulk/create
+• PATCH /api/users/bulk/update
+• DELETE /api/users/bulk/delete
+• GET /api/users/export (PDF)
+
+NFC APIs:
+• GET /api/nfc/[uuid] (scan resolution)
+• PATCH /api/nfc/[uuid]/update
+• POST /api/nfc/link
+
+Admin APIs:
+• POST /api/admin/approveUser
+• GET /api/admin/getPending
+
+System APIs:
+• GET /api/daySystem/globalState/get
+• POST /api/daySystem/globalState/update
+• GET /api/get/stats
+• GET /api/get/alerts
+• GET /api/get/syncVersion"]
+    BLL["🧠 BUSINESS LOGIC LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+lib/ folder (Server-only modules)
+
+Authentication (lib/server/utils/auth.ts):
+• loginUser() → password hash, session creation
+• registerUser() → email validation, approval flow
+• validateSession() → token verification
+• getCurrentUser() → session resolution
+
+Security:
+• CSRF: generateCsrfToken(), validateCsrfToken()
+• Permissions: hasPermission(), role-based checks
+• Rate limiting enforcement
+
+Day System (lib/server/utils/daySys.ts):
+• getGlobalDayState()
+• setGlobalDayState()
+
+Audit (lib/server/utils/audit.ts):
+• createAuditLog() → automatic logging
+• Actor/target resolution
+
+Database Core (lib/server/utils/db.ts):
+• query() → parameterized SQL execution
+• Neon serverless client (lazy init)
+• Auto snake_case → camelCase
+
+Data Access:
+• User CRUD operations
+• Day records management
+• NFC operations
+• Alert detection
+• PDF export (pdf-lib)"]
+    DATABASE["🗄️ DATABASE LAYER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Neon Serverless PostgreSQL (TCP/IP over TLS)
+
+Core Tables:
+• roles (id, name, description)
+• users (id, email, name, role_id, password_hash, approval_status, approved_by)
+
+Day-Based System:
+• day_records (user_id, day, bags_checked, attendance, received_food, diet) UNIQUE(user_id, day)
+• global_day_config (id=1 singleton, current_day, updated_at, updated_by)
+
+Authentication:
+• session_tokens (user_id, token_hash, expires_at)
+• rate_limits (identifier, action, count, window_start)
+
+Tracking:
+• nfc_links (user_id, uuid, scan_count) UNIQUE(uuid)
+• audit_logs (actor_id, target_user_id, action, details JSONB, ip_address INET, snapshots)
+• admin_alerts (alert_type, severity, title, status)
+
+Views: daily_statistics (aggregated stats)
+
+Functions:
+• update_updated_at_column() → auto timestamps
+• migrate_profiles_to_day1() → migration helper
+
+Infrastructure:
+• Auto-scaling, Connection pooling
+• PgBouncer (optional)"]
+    INFRA["🌍 INFRASTRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• HTTPS/TLS (secure transport)
+• Vercel Edge Network (API hosting)
+• Vercel Analytics (monitoring)
+• Capacitor Native APIs (mobile)"]
 %% ===================================================================
 %% MAIN DATA FLOW (TOP TO BOTTOM)
 %% ===================================================================
-    CLIENT -->|" 1. HTTPS Request\n(with session_token + csrf_token cookies) "| FRONTEND
-    FRONTEND -->|" 2. Server Component\nrenders or calls API "| API
-    API -->|" 3. Validates session, CSRF\nChecks permissions "| BLL
-    BLL -->|" 4. SQL Query\n(parameterized: $1, $2, ...) "| DATABASE
-    DATABASE -->|" 5. Returns rows\n(auto-transformed to camelCase) "| BLL
-    BLL -->|" 6. Business logic\nSide effects: audit logs, alerts "| API
+    CLIENT -->|" 1. HTTPS Request
+(with session_token + csrf_token cookies) "| FRONTEND
+    FRONTEND -->|" 2. Server Component
+renders or calls API "| API
+    API -->|" 3. Validates session, CSRF
+Checks permissions "| BLL
+    BLL -->|" 4. SQL Query
+(parameterized: $1, $2, ...) "| DATABASE
+    DATABASE -->|" 5. Returns rows
+(auto-transformed to camelCase) "| BLL
+    BLL -->|" 6. Business logic
+Side effects: audit logs, alerts "| API
     API -->|" 7. JSON Response "| FRONTEND
     FRONTEND -->|" 8. HTML/JSON "| CLIENT
 %% Infrastructure connections
@@ -40,10 +180,53 @@ flowchart TB
 
     subgraph FLOWS[Critical Flows]
         direction LR
-        FLOW_AUTH["🔑 AUTHENTICATION FLOW\n━━━━━━━━━━━━━━━━━━━━━━━\n1. User enters email + password\n2. POST /api/auth/login + CSRF\n3. Validate CSRF token\n4. loginUser() hashes password\n5. Query users table\n6. Check rate_limits\n7. Generate & hash session token\n8. INSERT into session_tokens\n9. Set HttpOnly cookie\n10. CREATE audit log\n11. Return user data"]
-        FLOW_NFC["📱 NFC SCAN FLOW\n━━━━━━━━━━━━━━━━━━━━━━━\n1. Scan NFC tag → UUID\n2. GET /api/nfc/[uuid]?day=X\n3. Check canViewUsers permission\n4. Get global day state\n5. JOIN users + nfc_links + day_records\n6. Return user profile\n7. User updates attendance/bags\n8. PATCH with CSRF validation\n9. UPDATE day_records\n10. CREATE audit log\n11. Detect & create alerts\n12. Increment scan_count"]
-        FLOW_DAY["🗓️ DAY STATE MANAGEMENT\n━━━━━━━━━━━━━━━━━━━━━━━\n1. Admin opens DaySystemControl\n2. GET current day from global_day_config\n3. Display day1/day2/day3/MUN-End\n4. Admin selects new day\n5. POST with CSRF + permission check\n6. UPDATE global_day_config\n7. CREATE audit log\n8. All users see new context"]
-        FLOW_AUDIT["📋 AUDIT LOGGING\n━━━━━━━━━━━━━━━━━━━━━━━\n1. Critical action occurs\n2. createAuditLog() called\n3. Resolve actor name + email\n4. Resolve target (if applicable)\n5. INSERT with JSONB details\n6. Store static snapshots\n7. Admin views via /api/audit\n8. Filter & paginate results"]
+        FLOW_AUTH["🔑 AUTHENTICATION FLOW
+━━━━━━━━━━━━━━━━━━━━━━━
+1. User enters email + password
+2. POST /api/auth/login + CSRF
+3. Validate CSRF token
+4. loginUser() hashes password
+5. Query users table
+6. Check rate_limits
+7. Generate & hash session token
+8. INSERT into session_tokens
+9. Set HttpOnly cookie
+10. CREATE audit log
+11. Return user data"]
+        FLOW_NFC["📱 NFC SCAN FLOW
+━━━━━━━━━━━━━━━━━━━━━━━
+1. Scan NFC tag → UUID
+2. GET /api/nfc/[uuid]?day=X
+3. Check canViewUsers permission
+4. Get global day state
+5. JOIN users + nfc_links + day_records
+6. Return user profile
+7. User updates attendance/bags
+8. PATCH with CSRF validation
+9. UPDATE day_records
+10. CREATE audit log
+11. Detect & create alerts
+12. Increment scan_count"]
+        FLOW_DAY["🗓️ DAY STATE MANAGEMENT
+━━━━━━━━━━━━━━━━━━━━━━━
+1. Admin opens DaySystemControl
+2. GET current day from global_day_config
+3. Display day1/day2/day3/MUN-End
+4. Admin selects new day
+5. POST with CSRF + permission check
+6. UPDATE global_day_config
+7. CREATE audit log
+8. All users see new context"]
+        FLOW_AUDIT["📋 AUDIT LOGGING
+━━━━━━━━━━━━━━━━━━━━━━━
+1. Critical action occurs
+2. createAuditLog() called
+3. Resolve actor name + email
+4. Resolve target (if applicable)
+5. INSERT with JSONB details
+6. Store static snapshots
+7. Admin views via /api/audit
+8. Filter & paginate results"]
     end
 
     DATABASE --> FLOWS
@@ -53,10 +236,32 @@ flowchart TB
 
     subgraph SECURITY [Security Features]
         direction LR
-        SEC_AUTH["🔐 Authentication\n━━━━━━━━━━━━━━━━━\n• SHA-256 password hashing\n• 64-char session tokens\n• HttpOnly cookies\n• 24-hour expiry\n• Rate limiting\n(5 attempts/15min)"]
-        SEC_CSRF["🛡️ CSRF Protection\n━━━━━━━━━━━━━━━━━\n• Double-submit pattern\n• HMAC-SHA256 signature\n• Timing-safe comparison\n• Required on mutations"]
-        SEC_PERM["👤 Permissions\n━━━━━━━━━━━━━━━━━\nuser: basic access\noverseer: read-only all\nsecurity: update attendance\nadmin: full system access"]
-        SEC_SQL["🔒 SQL Injection\n━━━━━━━━━━━━━━━━━\n• Parameterized queries\n• No string interpolation\n• TypeScript type safety\n• Neon client validation"]
+        SEC_AUTH["🔐 Authentication
+━━━━━━━━━━━━━━━━━
+• SHA-256 password hashing
+• 64-char session tokens
+• HttpOnly cookies
+• 24-hour expiry
+• Rate limiting
+(5 attempts/15min)"]
+        SEC_CSRF["🛡️ CSRF Protection
+━━━━━━━━━━━━━━━━━
+• Double-submit pattern
+• HMAC-SHA256 signature
+• Timing-safe comparison
+• Required on mutations"]
+        SEC_PERM["👤 Permissions
+━━━━━━━━━━━━━━━━━
+user: basic access
+overseer: read-only all
+security: update attendance
+admin: full system access"]
+        SEC_SQL["🔒 SQL Injection
+━━━━━━━━━━━━━━━━━
+• Parameterized queries
+• No string interpolation
+• TypeScript type safety
+• Neon client validation"]
     end
 
     DATABASE --> SECURITY
