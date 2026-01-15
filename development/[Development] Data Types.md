@@ -717,7 +717,7 @@ interface BulkCreateResponse {
 
 ### Password
 
-- Minimum length: 8 characters
+- Minimum length: 6 characters
 - No maximum (reasonable limit)
 - Stored as hash (never plaintext)
 

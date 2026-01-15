@@ -194,7 +194,7 @@ Expired sessions are automatically cleaned:
 
 **Minimum Requirements:**
 
-- ✅ At least 8 characters
+- ✅ At least 6 characters
 - ✅ No maximum length (within reason)
 - ✅ All character types allowed
 
@@ -344,8 +344,8 @@ if (!isValidEmail(email)) {
 }
 
 // 4. Length validation
-if (password.length < 8) {
-    return badRequest('Password must be at least 8 characters');
+if (password.length < 6) {
+    return badRequest('Password must be at least 6 characters');
 }
 
 // 5. Sanitization

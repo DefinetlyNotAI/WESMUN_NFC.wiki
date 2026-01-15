@@ -96,7 +96,7 @@ GET /api/nfc/[uuid] (not authenticated)
 
 ```json
 {
-  "error": "Password must be at least 8 characters long"
+  "error": "Password must be at least 6 characters long"
 }
 ```
 
@@ -457,7 +457,7 @@ Body: { "email": "...", "password": "short", "name": "..." }
 
 Response: 400 Bad Request
 {
-  "error": "Password must be at least 8 characters long"
+  "error": "Password must be at least 6 characters long"
 }
 ```
 
@@ -614,9 +614,9 @@ if (!email || !password) {
     );
 }
 
-if (password.length < 8) {
+if (password.length < 6) {
     return NextResponse.json(
-        {error: "Password must be at least 8 characters long"},
+        {error: "Password must be at least 6 characters long"},
         {status: 400}
     );
 }
