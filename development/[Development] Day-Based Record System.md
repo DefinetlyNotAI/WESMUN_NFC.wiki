@@ -335,6 +335,7 @@ Ensure `DATABASE_URL` is set in your `.env` file:
 
 ```env
 DATABASE_URL=postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmode=require
+...
 ```
 
 ### 4. Integrate Components

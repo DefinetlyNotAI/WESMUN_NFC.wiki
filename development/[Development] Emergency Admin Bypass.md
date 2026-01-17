@@ -306,11 +306,12 @@ Set these in your `.env` or `.env.local` file:
 ```env
 EMERGENCY_ADMIN_USERNAME=emergency@wesmun.com
 EMERGENCY_ADMIN_PASSWORD=your-secure-password-here
+...
 ```
 
 ### How Emergency Admin is Created
 
-1. When someone logs in with credentials matching `EMERGENCY_ADMIN_USERNAME` and `EMERGENCY_ADMIN_PASSWORD`
+1. When someone logs in with credentials matching `NEXT_PUBLIC_EMERGENCY_ADMIN_EMAIL`, `EMERGENCY_ADMIN_PASSWORD` and/or `NEXT_PUBLIC_EMERGENCY_ADMIN_NAME`
 2. System automatically creates emergency admin user with role_id = 4 (admin role)
 3. User is created with `approval_status = 'approved'`
 4. Special audit log entry is created with action `emergency_admin_login`
@@ -362,7 +363,7 @@ npm run dev
 
 **Solutions**:
 
-1. [x] Check `EMERGENCY_ADMIN_USERNAME` is set correctly in `.env`
+1. [x] Check `NEXT_PUBLIC_EMERGENCY_ADMIN_EMAIL`, `EMERGENCY_ADMIN_PASSWORD` and `NEXT_PUBLIC_EMERGENCY_ADMIN_NAME` are set correctly in `.env`
 2. [x] Ensure you're passing `user` object to `hasPermission()` calls
 3. [x] Verify email matches exactly (case-insensitive comparison)
 4. [x] Check user object has `email` property

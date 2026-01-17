@@ -238,7 +238,7 @@ Content-Type: application/json
 
 ### Emergency Admin Flow
 
-1. Check if credentials match `EMERGENCY_ADMIN_USERNAME` and `EMERGENCY_ADMIN_PASSWORD`
+1. Check if credentials match `NEXT_PUBLIC_EMERGENCY_ADMIN_EMAIL`, `EMERGENCY_ADMIN_PASSWORD` and/or `NEXT_PUBLIC_EMERGENCY_ADMIN_NAME`
 2. If yes, create/retrieve admin account with role_id 4
 3. Create session and return success
 4. Log as `emergency_admin_login` action
@@ -481,39 +481,15 @@ All endpoints that modify data require CSRF:
 
 - **Limit:** 5 attempts per IP per hour
 - **Window:** Rolling 1-hour window
-- **Storage:** In-memory (resets on server restart)
+- **Storage:** In database (persists across restarts)
 - **Response:** 429 Too Many Requests
 
 ### Login
 
 - **Limit:** 10 attempts per IP per 15 minutes
 - **Window:** Rolling 15-minute window
-- **Storage:** In-memory (resets on server restart)
+- **Storage:** In database (persists across restarts)
 - **Response:** 429 Too Many Requests
-
-### Implementation
-
-```typescript
-// Simple in-memory rate limiting
-const attempts = new Map<string, { count: number; resetAt: number }>()
-
-function isRateLimited(ip: string, maxAttempts: number, windowMs: number): boolean {
-    const now = Date.now()
-    const record = attempts.get(ip)
-
-    if (!record || now > record.resetAt) {
-        attempts.set(ip, {count: 1, resetAt: now + windowMs})
-        return false
-    }
-
-    if (record.count >= maxAttempts) {
-        return true
-    }
-
-    record.count++
-    return false
-}
-```
 
 ### Notes
 

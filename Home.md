@@ -211,9 +211,9 @@ const blob = await exportRes.blob();
 
 ```env
 DATABASE_URL=postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmode=require
-SESSION_SECRET=random-secret-key
 EMERGENCY_ADMIN_PASSWORD=password-for-super-admin
 EMERGENCY_ADMIN_USERNAME=admin@wesmun.com
+...
 ```
 
 ### Database Setup
