@@ -20,7 +20,7 @@ includes:
 
 ## API Endpoints Summary
 
-**Total: 21 API endpoints**
+**Total: 32 API endpoints**
 
 In depth wiki pages for each section can be found linked below.
 

@@ -2,11 +2,9 @@
 
 This document covers all admin-specific API endpoints for user approval and management.
 
-**Last Updated:** January 10, 2026
-
 ---
 
-## GET /api/admin/getPending
+## GET /api/get/users/pending
 
 Retrieves all users pending approval.
 
@@ -14,7 +12,7 @@ Retrieves all users pending approval.
 
 - **Required:** Yes
 - **Required Permission:** `canApproveUsers`
-- **Permission Dependencies:** Requires `canViewAdminPanel`
+- **Permission Dependencies:** Requires `canViewAdminPanel` (checked in some permission configurations)
 
 ### Request
 
@@ -62,7 +60,7 @@ Cookie: session_token=<token>
 
 ### Implementation Details
 
-- **File:** `app/api/admin/getPending/route.ts`
+- **File:** `app/api/get/users/pending/route.ts`
 - **Method:** GET
 - **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
 - **Returns:** Users with `approval_status = 'pending'`
@@ -77,7 +75,7 @@ Cookie: session_token=<token>
 
 ---
 
-## POST /api/admin/approveUser
+## POST /api/post/user-approvals
 
 Approves or rejects a pending user.
 
@@ -85,7 +83,7 @@ Approves or rejects a pending user.
 
 - **Required:** Yes
 - **Required Permission:** `canApproveUsers`
-- **Permission Dependencies:** Requires `canViewAdminPanel`
+- **Permission Dependencies:** Requires `canViewAdminPanel` (in some checks)
 - **CSRF Protection:** Required
 
 ### Request
@@ -166,23 +164,23 @@ X-CSRF-Token: <csrf-token>
 
 ### Implementation Details
 
-- **File:** `app/api/admin/approveUser/route.ts`
+- **File:** `app/api/post/user-approvals/route.ts`
 - **Method:** POST
 - **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
 - **CSRF Validation:** Required via `validateCsrfFromRequest()`
 - **Database Updates:**
     - Sets `approval_status` to 'approved' or 'rejected'
-    - Records `updated_at` timestamp
+    - Records `approved_by` and `approved_at` timestamp
 - **Audit Log:** Creates entry with action "user_approved" or "user_rejected"
 
 ### Notes
 
 - Updates user's `approval_status` to "approved" or "rejected"
-- Sets `updated_at` timestamp
+- Sets `approved_at` timestamp and `approved_by`
 - Creates audit log entry with target user details
 - Approved users can immediately log in
 - Rejected users cannot log in
-- CSRF token must be obtained from `/api/auth/csrf` before making request
+- CSRF token must be obtained from `/api/get/csrf` before making request
 
 ---
 
@@ -190,15 +188,15 @@ X-CSRF-Token: <csrf-token>
 
 ### User Registration Flow
 
-1. User registers via `/api/auth/register`
+1. User registers via `/api/post/registrations`
 2. User account created with `approval_status: "pending"`
 3. User cannot log in yet
 
 ### Admin Approval Flow
 
-1. Admin views pending users via `/api/admin/getPending`
+1. Admin views pending users via `GET /api/get/users/pending`
 2. Admin reviews user information
-3. Admin approves or rejects via `/api/admin/approveUser`
+3. Admin approves or rejects via `POST /api/post/user-approvals`
 4. User status updated to "approved" or "rejected"
 
 ### Post-Approval
@@ -206,7 +204,7 @@ X-CSRF-Token: <csrf-token>
 - **Approved users:**
     - Can log in immediately
     - Default role: "user" (or "security" for @wesmun.com emails)
-    - Profile and day records created automatically
+    - Profile and day records created automatically when first updated
     - Receive full system access per role permissions
 
 - **Rejected users:**
@@ -220,8 +218,8 @@ X-CSRF-Token: <csrf-token>
 
 | Endpoint                      | Permission        | Dependencies        |
 |-------------------------------|-------------------|---------------------|
-| `GET /api/admin/getPending`   | `canApproveUsers` | `canViewAdminPanel` |
-| `POST /api/admin/approveUser` | `canApproveUsers` | `canViewAdminPanel` |
+| `GET /api/get/users/pending`  | `canApproveUsers` | `canViewAdminPanel` |
+| `POST /api/post/user-approvals` | `canApproveUsers` | `canViewAdminPanel` |
 
 **Note:** The `canApproveUsers` permission requires `canViewAdminPanel` as the approval UI is part of the admin panel.
 
@@ -276,7 +274,7 @@ const PendingUsersTable = () => {
     const [users, setUsers] = useState([]);
 
     useEffect(() => {
-        fetch('/api/admin/pending-users', {
+        fetch('/api/get/users/pending', {
             credentials: 'include',
         })
             .then(res => res.json())
@@ -284,10 +282,11 @@ const PendingUsersTable = () => {
     }, []);
 
     const handleApprove = async (userId, approved) => {
-        await fetch('/api/admin/approve-user', {
+        await fetch('/api/post/user-approvals', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRF-Token': await getCsrfToken()
             },
             credentials: 'include',
             body: JSON.stringify({userId, approved}),
@@ -324,7 +323,7 @@ const PendingUsersTable = () => {
 ### Get Pending Users
 
 ```javascript
-const response = await fetch('/api/admin/pending-users', {
+const response = await fetch('/api/get/users/pending', {
     credentials: 'include',
 });
 
@@ -341,10 +340,11 @@ if (response.ok) {
 
 ```javascript
 const approveUser = async (userId) => {
-    const response = await fetch('/api/admin/approve-user', {
+    const response = await fetch('/api/post/user-approvals', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': await getCsrfToken()
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -369,10 +369,11 @@ const approveUser = async (userId) => {
 
 ```javascript
 const rejectUser = async (userId) => {
-    const response = await fetch('/api/admin/approve-user', {
+    const response = await fetch('/api/post/user-approvals', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': await getCsrfToken()
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -391,32 +392,6 @@ const rejectUser = async (userId) => {
         return false;
     }
 };
-```
-
-### Bulk Approval (Custom Implementation)
-
-```javascript
-const approveBulkUsers = async (userIds, approved) => {
-    const results = await Promise.all(
-        userIds.map(userId =>
-            fetch('/api/admin/approve-user', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
-                body: JSON.stringify({userId, approved}),
-            }).then(res => res.json())
-        )
-    );
-
-    const successful = results.filter(r => r.success).length;
-    console.log(`Successfully processed ${successful}/${userIds.length} users`);
-    return results;
-};
-
-// Usage
-await approveBulkUsers(['id1', 'id2', 'id3'], true);
 ```
 
 ---
@@ -449,10 +424,11 @@ await approveBulkUsers(['id1', 'id2', 'id3'], true);
 const approveWithRetry = async (userId, approved, maxRetries = 3) => {
     for (let i = 0; i < maxRetries; i++) {
         try {
-            const response = await fetch('/api/admin/approve-user', {
+            const response = await fetch('/api/post/user-approvals', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-CSRF-Token': await getCsrfToken()
                 },
                 credentials: 'include',
                 body: JSON.stringify({userId, approved}),

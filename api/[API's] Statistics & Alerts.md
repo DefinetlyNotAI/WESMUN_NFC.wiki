@@ -2,7 +2,7 @@
 
 This document covers statistics and security alert API endpoints.
 
-**Last Updated:** January 10, 2026
+**Last Updated:** January 20, 2026
 
 ---
 
@@ -22,7 +22,7 @@ This document covers statistics and security alert API endpoints.
 
 5. [GET /api/daySystem/globalState/get](#get-apidaysystemglobalstateget) - Get global day state
 6. [PATCH /api/daySystem/globalState/update](#patch-apidaysystemglobalstateupdate) - Update global day state
-7. [GET /api/get/syncVersion](#get-apigetsyncversion) - Get data sync version
+7. [GET /api/get/sync-version](#get-apigetsync-version) - Get data sync version
 
 ---
 
@@ -129,7 +129,7 @@ Cookie: session_token=<token>
 - Statistics are computed in real-time
 - Only counts users with role = 'user' and approval_status = 'approved'
 - Percentages calculated as (count / totalUsers) * 100
-- Scan activity includes last 10 scans
+- Scan activity includes recent scans and frequency
 - Diet distribution from current day records
 
 ---
@@ -154,9 +154,11 @@ Cookie: session_token=<token>
 
 **Query Parameters:**
 
-- `limit` (number, optional): Results to return (default: 100)
+- `limit` (number, optional): Results to return (default: 50)
+- `offset` (number, optional): Results offset (default: 0)
 - `status` (string, optional): Filter by status (`new`, `acknowledged`, `resolved`, `dismissed`)
 - `severity` (string, optional): Filter by severity (`critical`, `high`, `medium`, `low`)
+- `alertType` (string, optional): Filter by alert type
 - `runDetection` (boolean, optional): Run detection algorithm before fetching (default: false)
 
 ### Response
@@ -198,17 +200,13 @@ Cookie: session_token=<token>
 **Error (401 Unauthorized):**
 
 ```json
-{
-  "error": "Unauthorized"
-}
+{ "error": "Unauthorized" }
 ```
 
 **Error (403 Forbidden):**
 
 ```json
-{
-  "error": "Forbidden"
-}
+{ "error": "Forbidden" }
 ```
 
 ### Implementation Details
@@ -216,36 +214,19 @@ Cookie: session_token=<token>
 - **File:** `app/api/get/alerts/route.ts`
 - **Permission Check:** `hasPermission(user.role, "canViewAlerts")`
 - **Detection:** Optional on-demand detection via `runDetection=true`
-- **Sorting:** By severity (critical first) then created_at DESC
+- **Sorting:** By severity then created_at DESC
 
 ### Alert Types
 
-- `rapid_scanning` - Many scans in short time
-- `unusual_pattern` - Abnormal access patterns
-- `unauthorized_access` - Access attempt without permission
-- `data_anomaly` - Unexpected data changes
-- `security_violation` - Security policy violation
+- `rapid_scanning`, `unusual_pattern`, `unauthorized_access`, `data_anomaly`, `security_violation`
 
 ### Severity Levels
 
-- `critical` - Immediate action required
-- `high` - Action required soon
-- `medium` - Review when possible
-- `low` - Informational
+- `critical`, `high`, `medium`, `low`
 
 ### Status Values
 
-- `new` - Not yet reviewed
-- `acknowledged` - Reviewed, investigating
-- `resolved` - Issue fixed
-- `dismissed` - False positive or not important
-
-### Notes
-
-- Detection algorithm runs periodically via background job
-- `runDetection=true` triggers immediate detection (expensive operation)
-- Alerts auto-created based on predefined rules
-- User information denormalized for historical accuracy
+- `new`, `acknowledged`, `resolved`, `dismissed`
 
 ---
 
@@ -257,7 +238,6 @@ Updates an alert's status.
 
 - **Required:** Yes
 - **Required Permission:** `canViewAlerts`
-- **Permission Dependencies:** None
 - **CSRF Protection:** Required
 
 ### Request
@@ -270,33 +250,18 @@ Content-Type: application/json
 X-CSRF-Token: <csrf-token>
 ```
 
-**URL Parameters:**
-
-- `id` (string, required): Alert ID
-
 **Body:**
 
 ```json
-{
-  "status": "acknowledged"
-}
+{ "status": "acknowledged" }
 ```
-
-**Valid Status Values:**
-
-- `acknowledged` - Mark as reviewed
-- `resolved` - Mark as fixed
-- `dismissed` - Mark as false positive
 
 ### Response
 
 **Success (200 OK):**
 
 ```json
-{
-  "success": true,
-  "message": "Alert acknowledged successfully"
-}
+{ "success": true, "message": "Alert acknowledged successfully" }
 ```
 
 **Error (400 Bad Request):**
@@ -337,17 +302,6 @@ X-CSRF-Token: <csrf-token>
 - **Permission Check:** `hasPermission(user.role, "canViewAlerts")`
 - **CSRF:** Validated via `validateCsrfFromRequest()`
 - **Audit Log:** Creates `alert_acknowledged`, `alert_resolved`, or `alert_dismissed` entry
-- **Updates:**
-    - Sets `status` field
-    - Sets `{status}_at` timestamp
-    - Sets `{status}_by` to current user ID
-
-### Notes
-
-- Only valid transitions allowed (new → acknowledged/dismissed, acknowledged → resolved)
-- Records who performed each status change
-- Creates audit trail for compliance
-- Cannot change status to 'new' (one-way transitions)
 
 ---
 
@@ -358,8 +312,7 @@ Deletes a security alert.
 ### Authentication
 
 - **Required:** Yes
-- **Required Permission:** `canModifyAlerts`
-- **Permission Dependencies:** Requires `canViewAlerts`
+- **Required Permission:** `canModifyAlerts` (typically restricted)
 - **CSRF Protection:** Required
 
 ### Request
@@ -371,58 +324,19 @@ Cookie: session_token=<token>
 X-CSRF-Token: <csrf-token>
 ```
 
-**URL Parameters:**
-
-- `id` (string, required): Alert ID
-
 ### Response
 
 **Success (200 OK):**
 
 ```json
-{
-  "success": true,
-  "message": "Alert deleted successfully"
-}
-```
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
-```
-
-**Error (403 Forbidden):**
-
-```json
-{
-  "error": "Forbidden"
-}
-```
-
-**Error (404 Not Found):**
-
-```json
-{
-  "error": "Alert not found"
-}
+{ "success": true, "message": "Alert deleted successfully" }
 ```
 
 ### Implementation Details
 
 - **File:** `app/api/get/alerts/[id]/route.ts`
 - **Permission Check:** `hasPermission(user.role, "canModifyAlerts")`
-- **Audit Log:** Creates `alert_delete` entry with alert details
-- **Action:** Permanent deletion
-
-### Notes
-
-- **WARNING:** No role has `canModifyAlerts` by default
-- Use status changes (dismiss) instead of deletion
-- Deletion creates audit trail
-- Consider soft delete instead of hard delete
+- **Audit Log:** Creates `alert_delete` entry
 
 ---
 
@@ -433,7 +347,7 @@ Gets the current global day state.
 ### Authentication
 
 - **Required:** Yes
-- **Permission:** None (any authenticated user)
+- **Permission:** Any authenticated user
 
 ### Request
 
@@ -448,38 +362,13 @@ Cookie: session_token=<token>
 **Success (200 OK):**
 
 ```json
-{
-  "currentDay": "day1"
-}
-```
-
-**Possible Values:**
-
-- `day1` - Day 1 of conference
-- `day2` - Day 2 of conference
-- `day3` - Day 3 of conference
-- `MUN-End` - Conference ended (read-only mode)
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
+{ "currentDay": "day1" }
 ```
 
 ### Implementation Details
 
 - **File:** `app/api/daySystem/globalState/get/route.ts`
 - **Permission Check:** None (authenticated only)
-- **Source:** Reads from `global_day_state` table
-
-### Notes
-
-- All authenticated users can read global day state
-- Used throughout app to determine which day's data to show
-- When `MUN-End`, system shows day1 data as effective day
-- Cannot be null - always has a value
 
 ---
 
@@ -491,7 +380,7 @@ Updates the global day state.
 
 - **Required:** Yes
 - **Required Permission:** `canUpdateGlobalDayState`
-- **Permission Dependencies:** Requires `canViewAdminPanel`
+- **Permission Dependencies:** `canViewAdminPanel`
 - **CSRF Protection:** Required
 
 ### Request
@@ -507,125 +396,40 @@ X-CSRF-Token: <csrf-token>
 **Body:**
 
 ```json
-{
-  "day": "day2",
-  "previousDay": "day1"
-}
-```
-
-**Fields:**
-
-- `day` (string, required): New day value (`day1`, `day2`, `day3`, `MUN-End`)
-- `previousDay` (string, required): Current day value (for validation)
-
-### Response
-
-**Success (200 OK):**
-
-```json
-{
-  "success": true,
-  "currentDay": "day2"
-}
-```
-
-**Error (400 Bad Request) - Invalid Day:**
-
-```json
-{
-  "error": "Invalid day value"
-}
-```
-
-**Error (400 Bad Request) - Day Mismatch:**
-
-```json
-{
-  "error": "Day mismatch - current day is not what you expected"
-}
-```
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
-```
-
-**Error (403 Forbidden):**
-
-```json
-{
-  "error": "Forbidden - insufficient permissions to update global day state"
-}
+{ "day": "day2", "previousDay": "day1" }
 ```
 
 ### Implementation Details
 
 - **File:** `app/api/daySystem/globalState/update/route.ts`
 - **Permission Check:** `hasPermission(user.role, "canUpdateGlobalDayState")`
-- **Validation:** Checks previousDay matches current state (prevents race conditions)
-- **Audit Log:** Creates `update_global_day_state` entry with previous and new day
-
-### Notes
-
-- Only one global day state for entire system
-- previousDay parameter prevents concurrent updates
-- Setting to `MUN-End` makes all days read-only
-- Cannot go backwards (day2 → day1)
-- UI shows confirmation dialog before updating
+- **Validation:** Checks previousDay matches current state
+- **Audit Log:** Creates `update_global_day_state` entry
 
 ---
 
-## GET /api/get/syncVersion
+## GET /api/get/sync-version
 
 Gets the current data sync version for offline sync.
 
 ### Authentication
 
 - **Required:** Yes
-- **Permission:** None (any authenticated user)
-
-### Request
-
-**Headers:**
-
-```
-Cookie: session_token=<token>
-```
+- **Permission:** Any authenticated user
 
 ### Response
 
 **Success (200 OK):**
 
 ```json
-{
-  "version": 1234567890123
-}
-```
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
+{ "version": 1234567890123 }
 ```
 
 ### Implementation Details
 
-- **File:** `app/api/get/syncVersion/route.ts`
+- **File:** `app/api/get/sync-version/route.ts`
 - **Permission Check:** None (authenticated only)
 - **Version:** Millisecond timestamp updated on any data change
-
-### Notes
-
-- Used by client apps for offline sync
-- Increments on any data modification
-- Client compares with local version to detect changes
-- Prevents unnecessary data fetches
-- Simple timestamp-based versioning
 
 ---
 
@@ -639,7 +443,7 @@ Cookie: session_token=<token>
 | `DELETE /api/get/alerts/[id]`             | `canModifyAlerts`         | `canViewAlerts`     | Yes  |
 | `GET /api/daySystem/globalState/get`      | None                      | None                | No   |
 | `PATCH /api/daySystem/globalState/update` | `canUpdateGlobalDayState` | `canViewAdminPanel` | Yes  |
-| `GET /api/get/syncVersion`                | None                      | None                | No   |
+| `GET /api/get/sync-version`               | None                      | None                | No   |
 
 ---
 
@@ -653,4 +457,3 @@ All endpoints return **real-time data** with no caching:
 - Sync version updates immediately on changes
 
 This ensures all users see consistent, up-to-date information across the system.
-

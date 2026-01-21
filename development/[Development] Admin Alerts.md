@@ -58,33 +58,6 @@ The system uses sophisticated detection algorithms that avoid false positives fr
 - **Emergency Admin Only Deletion**: Only emergency admin can delete alerts
 - **Detailed Metadata**: Each alert includes context-specific details (IPs, user IDs, counts, etc.)
 
-## Installation
-
-### 1. Run Database Migration
-
-```bash
-# Using psql
-psql $DATABASE_URL -f scripts/sql/migrationAlerts.sql
-
-# Or using node
-node scripts/runAlertMigration.js
-```
-
-### 2. Verify Installation
-
-Check that the `admin_alerts` table was created:
-
-```sql
--- noinspection SqlResolve
-SELECT *
-FROM admin_alerts
-LIMIT 1;
-```
-
-### 3. Test Alert Detection
-
-As emergency admin, navigate to the Alerts page and click "Run Detection" to test the system.
-
 ## Usage
 
 ### Accessing Alerts

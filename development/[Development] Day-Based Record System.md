@@ -310,12 +310,6 @@ npm run db:setup
 This will create all required tables, indexes, functions, and views. The script is idempotent and safe to run multiple
 times.
 
-Alternatively, execute the SQL migration manually:
-
-```bash
-psql $DATABASE_URL -f scripts/sql/migrationDaySystem.sql
-```
-
 ### 2. Migrate Existing Data (Optional)
 
 If you have existing `profiles` table data:

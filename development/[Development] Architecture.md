@@ -884,8 +884,6 @@ GitHub Repo → Vercel (CI/CD) → Edge Network → Next.js API Routes
 | Script                 | Purpose                                 | Usage                               |
 |------------------------|-----------------------------------------|-------------------------------------|
 | `syncDB.js`            | Schema setup, migrations, health checks | `node scripts/syncDB.js --setup`    |
-| `ensureDayRecords.js`  | Create missing day_records for users    | `node scripts/ensureDayRecords.js`  |
-| `runAlertMigration.js` | Migrate alerts to new schema            | `node scripts/runAlertMigration.js` |
 | `testDBConnection.js`  | Verify database connectivity            | `node scripts/testDBConnection.js`  |
 
 ---

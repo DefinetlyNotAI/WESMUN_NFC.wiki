@@ -2,19 +2,17 @@
 
 This document covers all audit log API endpoints.
 
-**Last Updated:** January 10, 2026
-
 ---
 
 ## Table of Contents
 
-1. [GET /api/audit](#get-apiaudit) - Get audit logs
-2. [DELETE /api/audit/[id]](#delete-apiauditid) - Delete single audit log
-3. [DELETE /api/audit/bulkDelete](#delete-apiauditbulkdelete) - Bulk delete audit logs
+1. [GET /api/get/audit](#get-apigetaudit) - Get audit logs
+2. [DELETE /api/delete/audit/[id]](#delete-apideleteauditid) - Delete single audit log
+3. [DELETE /api/delete/audit/bulk](#delete-apideleteauditbulk) - Bulk delete audit logs
 
 ---
 
-## GET /api/audit
+## GET /api/get/audit
 
 Retrieves audit logs with filtering and pagination.
 
@@ -45,28 +43,7 @@ Cookie: session_token=<token>
 
 ```json
 {
-  "logs": [
-    {
-      "id": 123,
-      "action": "nfc_scan",
-      "details": {
-        "uuid": "kptfal4nobb-esj3nkod5g"
-      },
-      "ipAddress": "192.168.1.100",
-      "userAgent": "Mozilla/5.0...",
-      "createdAt": "2024-01-20T14:30:00Z",
-      "actor": {
-        "id": "actor-id",
-        "name": "John Admin",
-        "email": "admin@wesmun.com"
-      },
-      "targetUser": {
-        "id": "target-id",
-        "name": "Jane Doe",
-        "email": "jane@example.com"
-      }
-    }
-  ],
+  "logs": [ "/* audit log objects */" ],
   "total": 1523
 }
 ```
@@ -97,7 +74,7 @@ Cookie: session_token=<token>
 
 ### Implementation Details
 
-- **File:** `app/api/audit/route.ts`
+- **File:** `app/api/get/audit/route.ts`
 - **Permission Check:** `hasPermission(user.role, "canViewAuditLogs")`
 - **Sorting:** By `created_at DESC` (newest first)
 - **Search:** ILIKE search across actor name/email, target name/email, action, and IP
@@ -129,7 +106,7 @@ Common action types:
 
 ---
 
-## DELETE /api/audit/[id]
+## DELETE /api/delete/audit/[id]
 
 Deletes a single audit log entry.
 
@@ -189,7 +166,7 @@ X-CSRF-Token: <csrf-token>
 
 ### Implementation Details
 
-- **File:** `app/api/audit/[id]/route.ts`
+- **File:** `app/api/delete/audit/[id]/route.ts`
 - **Permission Check:** `hasPermission(user.role, "canModifyAuditLogs")`
 - **Audit Log:** Creates new audit entry for the deletion itself
 - **Action:** Permanent deletion from database
@@ -203,7 +180,7 @@ X-CSRF-Token: <csrf-token>
 
 ---
 
-## DELETE /api/audit/bulkDelete
+## DELETE /api/delete/audit/bulk
 
 Deletes multiple audit log entries.
 
@@ -281,7 +258,7 @@ X-CSRF-Token: <csrf-token>
 
 ### Implementation Details
 
-- **File:** `app/api/audit/bulkDelete/route.ts`
+- **File:** `app/api/delete/audit/bulk/route.ts`
 - **Permission Check:** `hasPermission(user.role, "canModifyAuditLogs")`
 - **CSRF:** Required via `validateCsrfFromRequest()`
 - **Validation:** Filters out non-numeric IDs
@@ -300,11 +277,11 @@ X-CSRF-Token: <csrf-token>
 
 ## Permission Requirements Summary
 
-| Endpoint                       | Permission           | Dependencies       | CSRF |
-|--------------------------------|----------------------|--------------------|------|
-| `GET /api/audit`               | `canViewAuditLogs`   | None               | No   |
-| `DELETE /api/audit/[id]`       | `canModifyAuditLogs` | `canViewAuditLogs` | Yes  |
-| `DELETE /api/audit/bulkDelete` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes  |
+| Endpoint                        | Permission           | Dependencies       | CSRF |
+|---------------------------------|----------------------|--------------------|------|
+| `GET /api/get/audit`            | `canViewAuditLogs`   | None               | No   |
+| `DELETE /api/delete/audit/[id]` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes  |
+| `DELETE /api/delete/audit/bulk` | `canModifyAuditLogs` | `canViewAuditLogs` | Yes  |
 
 **IMPORTANT:** By default, **no role** has `canModifyAuditLogs` permission. This is intentional to maintain audit log
 immutability for security and compliance.
@@ -330,7 +307,7 @@ immutability for security and compliance.
 
 ### Denormalization
 
-Actor and target user names/emails are **denormalized** (stored directly in audit_logs):
+Actor and target usernames/emails are **denormalized** (stored directly in audit_logs):
 
 - Preserves historical data even if users are deleted
 - Allows searching without joining users table

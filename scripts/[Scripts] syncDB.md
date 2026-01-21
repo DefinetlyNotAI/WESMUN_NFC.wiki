@@ -366,7 +366,6 @@ DATABASE_URL="invalid" npm run db:check
 ## Related Files
 
 - `.github/workflows/database-health-check.yml` - Automated CI/CD checks
-- `scripts/sql/migrationDaySystem.sql` - SQL reference (now integrated)
 - `package.json` - NPM scripts configuration
 
 ## Best Practices

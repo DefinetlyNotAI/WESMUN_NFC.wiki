@@ -2,28 +2,26 @@
 
 This document covers all authentication-related API endpoints.
 
-**Last Updated:** January 10, 2026
-
 ---
 
 ## Table of Contents
 
-1. [POST /api/auth/register](#post-apiauthregister) - Register new user
-2. [POST /api/auth/login](#post-apiauthlogin) - Login user
-3. [POST /api/auth/logout](#post-apiauthlogout) - Logout user
-4. [POST /api/auth/validateUser](#post-apiauthvalidateuser) - Validate session
-5. [GET /api/auth/csrf](#get-apiauthcsrf) - Get CSRF token
+1. [POST /api/post/registrations](#post-apipostregistrations) - Register new user
+2. [POST /api/post/sessions](#post-apipostsessions) - Login user
+3. [POST /api/delete/sessions](#post-apideletesessions) - Logout user
+4. [GET /api/get/session](#get-apigetsession) - Validate session / get current user
+5. [GET /api/get/csrf](#get-apigetcsrf) - Get CSRF token
 
 ---
 
-## POST /api/auth/register
+## POST /api/post/registrations
 
 Registers a new user account (pending approval).
 
 ### Authentication
 
 - **Required:** No (public endpoint)
-- **Rate Limiting:** 5 attempts per IP per hour
+- **Rate Limiting:** 5 attempts per IP per configured window
 
 ### Request
 
@@ -31,6 +29,7 @@ Registers a new user account (pending approval).
 
 ```
 Content-Type: application/json
+X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
@@ -51,13 +50,12 @@ Content-Type: application/json
 
 ### Response
 
-**Success (201 Created):**
+**Success (200 OK):**
 
 ```json
 {
   "success": true,
-  "message": "Registration successful. Please wait for admin approval.",
-  "userId": "550e8400-e29b-41d4-a716-446655440000"
+  "message": "Registration successful. Please wait for admin approval."
 }
 ```
 
@@ -103,9 +101,10 @@ Content-Type: application/json
 
 ### Implementation Details
 
-- **File:** `app/api/auth/register/route.ts`
+- **File:** `app/api/post/registrations/route.ts`
 - **Permission:** Public endpoint
-- **Rate Limit:** 5 attempts per IP per hour (tracked in memory)
+- **CSRF:** Validated via `validateCsrfFromRequest()` (CSRF required)
+- **Rate Limit:** Configured per-IP rate limiter (enforced in handler)
 - **Status:** Created with `approval_status = 'pending'`
 - **Role:** Always assigned role 'user'
 - **Password:** Hashed with bcrypt before storage
@@ -121,14 +120,14 @@ Content-Type: application/json
 
 ---
 
-## POST /api/auth/login
+## POST /api/post/sessions
 
 Authenticates a user and creates a session.
 
 ### Authentication
 
 - **Required:** No (public endpoint)
-- **Rate Limiting:** 10 attempts per IP per 15 minutes
+- **Rate Limiting:** 10 attempts per IP per configured window
 
 ### Request
 
@@ -136,6 +135,7 @@ Authenticates a user and creates a session.
 
 ```
 Content-Type: application/json
+X-CSRF-Token: <csrf-token>
 ```
 
 **Body:**
@@ -159,29 +159,11 @@ Content-Type: application/json
 ```json
 {
   "success": true,
-  "token": "session-token-here",
-  "message": "Login successful",
   "user": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "email": "user@wesmun.com",
     "name": "John Doe",
     "role": "security"
-  }
-}
-```
-
-**Success (200 OK) - Emergency Admin:**
-
-```json
-{
-  "success": true,
-  "token": "session-token-here",
-  "message": "Emergency admin login successful",
-  "user": {
-    "id": "admin-id",
-    "email": "admin@wesmun.com",
-    "name": "Emergency Admin",
-    "role": "admin"
   }
 }
 ```
@@ -228,29 +210,13 @@ Content-Type: application/json
 
 ### Implementation Details
 
-- **File:** `lib/server/utils/auth.ts` (loginUser function)
-- **Called From:** `app/api/auth/login/route.ts`
+- **File:** `app/api/post/sessions/route.ts`
 - **Permission:** Public endpoint
-- **Rate Limit:** 10 attempts per IP per 15 minutes
-- **Emergency Admin:** Checked first before normal authentication
-- **Session:** 30-day expiration (configurable)
-- **Audit Log:** Creates login entry (normal or emergency_admin_login)
-
-### Emergency Admin Flow
-
-1. Check if credentials match `NEXT_PUBLIC_EMERGENCY_ADMIN_EMAIL`, `EMERGENCY_ADMIN_PASSWORD` and/or `NEXT_PUBLIC_EMERGENCY_ADMIN_NAME`
-2. If yes, create/retrieve admin account with role_id 4
-3. Create session and return success
-4. Log as `emergency_admin_login` action
-
-### Normal Login Flow
-
-1. Validate email is @wesmun.com domain
-2. Check user exists and retrieve password hash
-3. Verify password with bcrypt
-4. Check approval_status is 'approved'
-5. Create session token
-6. Return user data and token
+- **CSRF:** Validated via `validateCsrfFromRequest()` (CSRF required)
+- **Rate Limit:** Enforced in login helper
+- **Emergency Admin:** Checked before normal auth
+- **Session:** Set as httpOnly cookie (`session_token`)
+- **Audit Log:** Creates login entry
 
 ### Notes
 
@@ -263,9 +229,9 @@ Content-Type: application/json
 
 ---
 
-## POST /api/auth/logout
+## POST /api/delete/sessions
 
-Invalidates the current session.
+Invalidates the current session (logout).
 
 ### Authentication
 
@@ -277,6 +243,7 @@ Invalidates the current session.
 
 ```
 Cookie: session_token=<token>
+X-CSRF-Token: <csrf-token>
 ```
 
 ### Response
@@ -300,21 +267,21 @@ Cookie: session_token=<token>
 
 ### Implementation Details
 
-- **File:** `app/api/auth/logout/route.ts`
+- **File:** `app/api/delete/sessions/route.ts`
 - **Permission:** Authenticated users only
-- **Action:** Deletes session from database
-- **Cookie:** Cleared via Set-Cookie with max-age=0
+- **CSRF:** Validated via `validateCsrfFromRequest()` (CSRF required)
+- **Action:** Deletes session from database and clears cookie
+- **Audit Log:** Creates logout audit entry when possible
 
 ### Notes
 
 - Session token immediately invalidated
 - Cookie cleared on client side
 - User must log in again to access protected resources
-- No audit log created for logout
 
 ---
 
-## POST /api/auth/validateUser
+## GET /api/get/session
 
 Validates current session and returns user information.
 
@@ -336,13 +303,13 @@ Cookie: session_token=<token>
 
 ```json
 {
-  "id": "550e8400-e29b-41d4-a716-446655440000",
-  "email": "user@wesmun.com",
-  "name": "John Doe",
-  "role": "security",
-  "image": null,
-  "createdAt": "2024-01-15T10:30:00Z",
-  "approvalStatus": "approved"
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "user@wesmun.com",
+    "name": "John Doe",
+    "role": "security",
+    "image": null
+  }
 }
 ```
 
@@ -356,22 +323,19 @@ Cookie: session_token=<token>
 
 ### Implementation Details
 
-- **File:** `app/api/auth/validateUser/route.ts`
+- **File:** `app/api/get/session/route.ts`
 - **Permission:** Authenticated users only
-- **Source:** Uses `getCurrentUser()` helper
-- **Session Check:** Validates session token from cookie
+- **Source:** Uses `validateSession()` helper and reads `session_token` cookie
 
 ### Notes
 
 - Used by client to check if session is still valid
-- Returns current user data
+- Returns current user data (role name included)
 - Called on app initialization
-- No session refresh/extension
-- Useful for role-based UI rendering
 
 ---
 
-## GET /api/auth/csrf
+## GET /api/get/csrf
 
 Gets a CSRF token for protected operations.
 
@@ -389,24 +353,25 @@ Gets a CSRF token for protected operations.
 
 ```json
 {
-  "token": "csrf-token-here"
+  "token": "csrf-token-here",
+  "success": true
 }
 ```
 
 ### Implementation Details
 
-- **File:** `app/api/auth/csrf/route.ts`
+- **File:** `app/api/get/csrf/route.ts`
 - **Permission:** Public endpoint
 - **Token:** Cryptographically random
 - **Storage:** Stored in httpOnly cookie
-- **Validation:** Server-side on protected endpoints
+- **Validation:** Server-side on protected endpoints via `validateCsrfFromRequest()`
 
 ### Notes
 
 - CSRF token required for all mutation operations (POST, PATCH, DELETE)
 - Token must be sent in `X-CSRF-Token` header
 - Token stored in cookie `csrf_token`
-- New token generated on each request
+- New token generated on each GET request
 - Prevents cross-site request forgery attacks
 
 ---
@@ -584,4 +549,3 @@ Recommended client error handling:
 | `GET /api/auth/csrf`          | None          | No             | No   |
 
 **Note:** Login and registration endpoints are public but rate-limited to prevent abuse.
-

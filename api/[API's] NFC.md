@@ -2,18 +2,18 @@
 
 This document covers all NFC-related API endpoints for scanning and managing NFC links.
 
-**Last Updated:** January 10, 2026
+**Last Updated:** January 20, 2026
 
 ---
 
 ## Table of Contents
 
-1. [GET /api/nfc/[uuid]](#get-apinfcuuid) - Get user by NFC scan
-2. [POST /api/nfc/link](#post-apinfclink) - Create NFC link for user
+1. [GET /api/get/nfc/[uuid]](#get-apigetnfcuuid) - Get user by NFC scan
+2. [POST /api/post/nfc-links](#post-apipostnfc-links) - Create NFC link for user
 
 ---
 
-## GET /api/nfc/[uuid]
+## GET /api/get/nfc/[uuid]
 
 Retrieves user information by NFC UUID or user ID, increments scan count, and logs the scan.
 
@@ -141,7 +141,7 @@ Cookie: session_token=<token>
 
 ### Implementation Details
 
-- **File:** `app/api/nfc/[uuid]/route.ts`
+- **File:** `app/api/get/nfc/[uuid]/route.ts`
 - **Method:** GET
 - **Permission Check:** `hasPermission(user.role, "canViewUsers")`
 - **Side Effects:**
@@ -162,7 +162,7 @@ Cookie: session_token=<token>
 
 ---
 
-## POST /api/nfc/link
+## POST /api/post/nfc-links
 
 Creates a new NFC link for an approved user.
 
@@ -197,19 +197,11 @@ X-CSRF-Token: <csrf-token>
 
 ### Response
 
-**Success (201 Created):**
+**Success (200 OK):**
 
 ```json
 {
-  "success": true,
-  "nfcLink": {
-    "id": "nfc-link-id",
-    "userId": "550e8400-e29b-41d4-a716-446655440000",
-    "uuid": "kptfal4nobb-esj3nkod5g",
-    "createdAt": "2024-01-20T10:00:00Z",
-    "lastScannedAt": null,
-    "scanCount": 0
-  }
+  "uuid": "kptfal4nobb-esj3nkod5g"
 }
 ```
 
@@ -263,11 +255,11 @@ X-CSRF-Token: <csrf-token>
 
 ### Implementation Details
 
-- **File:** `app/api/nfc/link/route.ts`
+- **File:** `app/api/post/nfc-links/route.ts`
 - **Method:** POST
 - **Permission Check:** `hasPermission(user.role, "canManageUsers")`
 - **CSRF:** Required via `validateCsrfFromRequest()`
-- **UUID Generation:** Uses `generateNfcUuid()` from crypto utilities
+- **UUID Generation:** Uses `randomUUID()` (crypto)
 - **Validation:**
     - User must exist
     - User must have `approval_status = 'approved'`
@@ -277,7 +269,7 @@ X-CSRF-Token: <csrf-token>
 ### Notes
 
 - Each user can only have one NFC link
-- UUID format: base36 hyphenated string
+- UUID format: base36 hyphenated string (project uses randomUUID by default)
 - Initial scan_count is 0
 - Only works for approved users
 - Cannot create NFC link for pending or rejected users
@@ -334,10 +326,10 @@ export function isValidUUID(uuid: string): boolean {
 
 ## Permission Requirements Summary
 
-| Endpoint              | Permission       | Dependencies      | CSRF |
-|-----------------------|------------------|-------------------|------|
-| `GET /api/nfc/[uuid]` | `canViewUsers`   | None              | No   |
-| `POST /api/nfc/link`  | `canManageUsers` | `canViewAllUsers` | Yes  |
+| Endpoint                   | Permission       | Dependencies      | CSRF |
+|----------------------------|------------------|-------------------|------|
+| `GET /api/get/nfc/[uuid]`  | `canViewUsers`   | None              | No   |
+| `POST /api/post/nfc-links` | `canManageUsers` | `canViewAllUsers` | Yes  |
 
 ---
 
@@ -348,7 +340,7 @@ export function isValidUUID(uuid: string): boolean {
 ```
 User scans NFC card → 
 App reads UUID → 
-GET /api/nfc/[uuid] → 
+GET /api/get/nfc/[uuid] → 
 Display user profile
 ```
 
@@ -357,7 +349,7 @@ Display user profile
 ```
 User enters user ID → 
 GET /api/nfc/123 → 
-Redirect to /api/nfc/kptfal4nobb-esj3nkod5g → 
+Redirect to /api/get/nfc/kptfal4nobb-esj3nkod5g → 
 Display user profile
 ```
 
@@ -366,7 +358,7 @@ Display user profile
 ```
 Admin creates user → 
 User approved → 
-POST /api/nfc/link → 
+POST /api/post/nfc-links → 
 NFC UUID generated → 
 Print NFC card with UUID
 ```
@@ -387,9 +379,9 @@ This prevents attackers from:
 **Correct Flow:**
 
 ```
-Unauthenticated → GET /api/nfc/[uuid] → 204 No Content (no body)
-Authenticated but no permission → GET /api/nfc/[uuid] → 403 Forbidden
-Authenticated with permission → GET /api/nfc/[uuid] → 200 OK (user data)
+Unauthenticated → GET /api/get/nfc/[uuid] → 204 No Content (no body)
+Authenticated but no permission → GET /api/get/nfc/[uuid] → 403 Forbidden
+Authenticated with permission → GET /api/get/nfc/[uuid] → 200 OK (user data)
 ```
 
 ### Scan Count Behavior

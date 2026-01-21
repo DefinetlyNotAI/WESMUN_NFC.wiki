@@ -29,14 +29,43 @@ Create multiple conference attendees/delegates at once without login credentials
 
 ### Format
 
-**CSV Format:** `email, name`
+**CSV Format:** `email, name, allergens?, veg?`
+
+**Optional Fields:**
+- `allergens?` - Optional. Allergen information (e.g., "peanuts", "dairy")
+- `veg?` - Optional. Vegetarian preference (`yes`/`true`/`1` for vegetarian, defaults to non-vegetarian)
+
+**CSV Escaping Rules:**
+
+When names or allergens contain commas or special characters, use quotes:
+
+```csv
+# Simple format (no special characters)
+user@example.com, John Doe, peanuts, yes
+
+# Quoted name with comma
+joe@example.com, "Joe, Jr", dairy, no
+
+# Quoted allergens with comma
+alice@example.com, Alice Smith, "peanuts, dairy", yes
+
+# Escaped quotes inside quoted fields (use double quotes)
+bob@example.com, "Bob ""The Great"" Doe", gluten, no
+```
+
+**Supported Quote Types:**
+- Double quotes: `"Joe, Jr"`
+- Single quotes: `'Jane, Smith'`
+- Escaped quotes: `""` inside double quotes, `''` inside single quotes
 
 **Example:**
 
-```
-delegate1@gmail.com, John Delegate
-attendee@university.edu, Jane Attendee
-participant@company.com, Bob Participant
+```csv
+delegate1@gmail.com, John Delegate, peanuts, yes
+attendee@university.edu, Jane Attendee, dairy, no
+participant@company.com, "Bob, Jr", "gluten, peanuts", 1
+simple@example.com, Alice Jones
+complex@example.com, "Smith, John ""Jr.""", none, true
 ```
 
 ### Features
@@ -59,11 +88,13 @@ participant@company.com, Bob Participant
 
 ```
 {
-  role: 'user',           // role_id 1
-  approval_status: 'approved',
-  password_hash: '',      // empty - no login
-  has_nfc_link: true,
-  nfc_uuid: 'auto-generated'
+  "role": "user",           // role_id 1
+  "approval_status": "approved",
+  "password_hash": "",      // empty - no login
+  "has_nfc_link": true,
+  "nfc_uuid": "auto-generated",
+  "diet": "nonveg",         // defaults to non-veg if not specified
+  "allergens": null         // null if not provided
 }
 ```
 
@@ -180,19 +211,16 @@ admin@wesmun.com, System Admin, AdminPass789
 
 ## Comparison Table
 
-| Feature               | Regular Users     | Team Members                      |
-|-----------------------|-------------------|-----------------------------------|
-| **Email Domain**      | Non-wesmun        | @wesmun.com ONLY                  |
-| **CSV Format**        | email, name       | email, name, password             |
-| **Password**          | None              | Required (min 6 chars)            |
-| **Default Role**      | user              | security                          |
-| **Can Login**         | ❌ No              | ✅ Yes                             |
-| **Has NFC Link**      | ✅ Yes             | ❌ No                              |
-| **Required Role**     | security, admin   | admin only                        |
-| **Approval Status**   | approved          | approved                          |
-| **Use Case**          | Attendee tracking | Staff access                      |
-| **Bulk Deletion**     | ✅ Allowed         | ❌ Protected (use singular delete) |
-| **Singular Deletion** | ✅ Allowed         | ✅ Allowed                         |
+| Feature               | Regular Users                    | Team Members                    |
+|-----------------------|----------------------------------|---------------------------------|
+| **Email Domain**      | Any domain that is not protected | Protected domains only          |
+| **CSV Format**        | email, name                      | email, name, password           |
+| **Password**          | None                             | Required (min 6 chars)          |
+| **Default Role**      | user                             | overseer                        |
+| **Has NFC Link**      | Yes                              | No                              |
+| **Use Case**          | Attendee tracking                | Staff access                    |
+| **Bulk Deletion**     | Allowed                          | Protected (use singular delete) |
+| **Singular Deletion** | Allowed                          | Allowed                         |
 
 ---
 
