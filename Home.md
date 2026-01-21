@@ -91,10 +91,10 @@ In depth wiki pages for each section can be found linked below.
 ```
 users (1) ←→ (1) profiles
 users (1) ←→ (1) nfc_links
-users (N) → (1) roles
-users (1) ← (N) audit_logs (as actor)
-users (1) ← (N) audit_logs (as target)
-users (1) ← (N) sessions
+users (N)  → (1) roles
+users (1) ←  (N) audit_logs (as actor)
+users (1) ←  (N) audit_logs (as target)
+users (1) ←  (N) sessions
 ```
 
 ---
