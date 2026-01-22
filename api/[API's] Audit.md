@@ -92,6 +92,8 @@ Common action types:
 - `user_approved` - User approved
 - `user_rejected` - User rejected
 - `user_delete` - User deleted
+- `user_frozen` - User account frozen
+- `user_unfrozen` - User account unfrozen
 - `nfc_link_create` - NFC link created
 - `update_global_day_state` - Global day changed
 - `emergency_admin_login` - Emergency admin logged in

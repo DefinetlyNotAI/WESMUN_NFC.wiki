@@ -153,6 +153,31 @@ Logs include names and emails, not just IDs, making them immediately understanda
 }
 ```
 
+**Example - User Freeze:**
+
+```json
+{
+  "action": "user_frozen",
+  "actor_id": "admin-456",
+  "actor_name": "Admin User",
+  "actor_email": "admin@wesmun.com",
+  "target_user_id": "user-789",
+  "target_user_name": "Security Member",
+  "target_user_email": "security@wesmun.com",
+  "details": {
+    "target_name": "Security Member",
+    "target_email": "security@wesmun.com",
+    "target_role": "security",
+    "actor_name": "Admin User",
+    "actor_email": "admin@wesmun.com",
+    "previous_status": false,
+    "new_status": true
+  },
+  "ip_address": "192.168.1.10",
+  "created_at": "2026-01-23T10:30:00Z"
+}
+```
+
 ---
 
 ### Role & Permission Changes
