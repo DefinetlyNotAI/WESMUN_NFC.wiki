@@ -54,10 +54,10 @@ Status: "approved"  // can now login
 
 **For Elevated Access Levels** (security, overseer, admin):
 
-- ✅ **@wesmun.com emails only** can have elevated access levels
-- ✅ Validation at API level before access level changes
-- ✅ Database constraint prevents bypassing
-- ✅ Regular users can have any email domain
+- [x] **@wesmun.com emails only** can have elevated access levels
+- [x] Validation at API level before access level changes
+- [x] Database constraint prevents bypassing
+- [x] Regular users can have any email domain
 
 ```typescript
 // Access level changes restricted
@@ -70,11 +70,11 @@ if (!email.endsWith('@wesmun.com') && newRole !== 'user') {
 
 **Security Measures:**
 
-- ✅ Rate limiting on login attempts (IP-based)
-- ✅ Secure password verification
-- ✅ Approval status check before session creation
-- ✅ Failed attempt logging for monitoring
-- ✅ IP address and user agent capture
+- [x] Rate limiting on login attempts (IP-based)
+- [x] Secure password verification
+- [x] Approval status check before session creation
+- [x] Failed attempt logging for monitoring
+- [x] IP address and user agent capture
 
 **Login Flow:**
 
@@ -128,11 +128,11 @@ export const sessionCookieOptions = {
 
 **Security Benefits:**
 
-- ✅ **httpOnly**: Prevents XSS attacks from stealing tokens
-- ✅ **secure**: Ensures transmission only over HTTPS
-- ✅ **sameSite**: Protects against CSRF attacks
-- ✅ **maxAge**: Automatic expiration after 3 days
-- ✅ **Path**: Scoped to entire application
+- [x] **httpOnly**: Prevents XSS attacks from stealing tokens
+- [x] **secure**: Ensures transmission only over HTTPS
+- [x] **sameSite**: Protects against CSRF attacks
+- [x] **maxAge**: Automatic expiration after 3 days
+- [x] **Path**: Scoped to entire application
 
 ### Session Storage
 
@@ -155,11 +155,11 @@ CREATE INDEX idx_sessions_expiry ON sessions (expires_at);
 
 **Security Features:**
 
-- ✅ Tokens stored in database (server-side)
-- ✅ Automatic cascade delete when user deleted
-- ✅ Indexed for fast lookups
-- ✅ Expiration timestamp validation
-- ✅ One-to-many relationship (multiple devices)
+- [x] Tokens stored in database (server-side)
+- [x] Automatic cascade delete when user deleted
+- [x] Indexed for fast lookups
+- [x] Expiration timestamp validation
+- [x] One-to-many relationship (multiple devices)
 
 ### Session Validation
 
@@ -194,9 +194,9 @@ Expired sessions are automatically cleaned:
 
 **Minimum Requirements:**
 
-- ✅ At least 6 characters
-- ✅ No maximum length (within reason)
-- ✅ All character types allowed
+- [x] At least 6 characters
+- [x] No maximum length (within reason)
+- [x] All character types allowed
 
 **Recommended:**
 
@@ -312,11 +312,178 @@ if (targetUserId === user.id && action === 'delete') {
 
 **Restrictions:**
 
-1. ✅ Only admins can assign roles
-2. ✅ Only @wesmun.com emails can have elevated roles
-3. ✅ Cannot assign role to self
-4. ✅ Cannot demote last admin (recommended safeguard)
-5. ✅ All role changes logged in audit trail
+1. [x] Only admins can assign roles
+2. [x] Only @wesmun.com emails can have elevated roles
+3. [x] Cannot assign role to self
+4. [x] Cannot demote last admin (recommended safeguard)
+5. [x] All role changes logged in audit trail
+
+---
+
+## Account Freeze System
+
+### Overview
+
+The account freeze feature allows administrators to temporarily suspend user accounts without deletion. Frozen users can log in but cannot perform any actions or access any protected pages.
+
+### Freeze/Unfreeze Process
+
+**Who Can Freeze:**
+
+- Only users with `canManageUsers` permission (admins)
+
+**Who Cannot Be Frozen:**
+
+- Admin role users
+- Yourself (self-protection)
+- Emergency admin
+
+**API Endpoint:**
+
+```
+PATCH /api/patch/users/freeze/[userId]
+Body: { "isFrozen": true }
+```
+
+### Security Layers
+
+Frozen users are blocked at **three security layers**:
+
+#### 1. Middleware/Proxy Layer (`proxy.ts`)
+
+```typescript
+// Validates session and checks frozen status
+const user = await validateSession(token);
+
+if (user.isFrozen) {
+    // Redirect to home page if accessing protected routes
+    if (pathname !== "/") {
+        return NextResponse.redirect(new URL("/", request.url));
+    }
+}
+```
+
+**Protected Paths:**
+- `/admin`, `/users`, `/audit`, `/scan`, `/stats`, `/alerts`, `/nfc`
+
+**What This Does:**
+- Intercepts ALL requests to protected routes
+- Validates session token
+- Checks `is_frozen` status
+- Redirects frozen users to home page
+- Runs BEFORE page code executes
+
+#### 2. Permission Layer (`permissions.ts`)
+
+```typescript
+export function hasPermission(
+    role: UserRole,
+    permission: Permission,
+    user?: { email?: string; name?: string; isFrozen?: boolean }
+): boolean {
+    // Frozen users have NO permissions
+    if (user && user.isFrozen) {
+        return false;
+    }
+    
+    // Emergency admin bypasses (but only if not frozen)
+    if (user && isEmergencyAdmin(user)) {
+        return true;
+    }
+
+    return PERMISSIONS[role][permission] || false
+}
+```
+
+**What This Does:**
+- Returns `false` for ALL permission checks if frozen
+- Even emergency admin loses bypass if frozen
+- Blocks all API calls at permission level
+- Applied to ALL helper functions
+
+#### 3. UI Layer (`homePageClient.tsx`)
+
+**What This Does:**
+- Shows user-friendly frozen account message
+- Hides all navigation buttons except logout
+- Explains situation to user
+- Lock icon visual indicator
+
+### Frozen User Restrictions
+
+**Allowed:**
+- [x] Log in (to see frozen message)
+- [x] View home page with frozen status
+- [x] Log out
+
+**Blocked:**
+- Access any protected pages via URL
+- Make any API calls
+- Perform any actions
+- Access admin panel, scanner, stats, etc.
+- All permission checks fail
+
+### Database Schema
+
+```sql
+ALTER TABLE users ADD COLUMN is_frozen BOOLEAN DEFAULT FALSE;
+CREATE INDEX idx_users_is_frozen ON users(is_frozen) WHERE is_frozen = TRUE;
+```
+
+### Audit Logging
+
+All freeze/unfreeze actions are fully audit logged:
+
+**Actions:**
+- `user_frozen` - User account frozen
+- `user_unfrozen` - User account unfrozen
+
+**Logged Details:**
+- Actor (who performed the freeze)
+- Target user (who was frozen)
+- Previous frozen status
+- New frozen status
+- IP address and user agent
+- Timestamp
+
+**Example Audit Log:**
+
+```json
+{
+  "action": "user_frozen",
+  "actor_id": "admin-456",
+  "target_user_id": "user-789",
+  "details": {
+    "target_name": "Security Member",
+    "target_email": "security@wesmun.com",
+    "target_role": "security",
+    "previous_status": false,
+    "new_status": true
+  }
+}
+```
+
+### Use Cases
+
+**When to Freeze:**
+- Temporary suspension without deleting account
+- Investigation pending
+- Policy violation (non-permanent)
+- Seasonal deactivation
+- Emergency lockout
+
+**When NOT to Freeze:**
+- Permanent removal → Use delete instead
+- Role change needed → Use role update instead
+
+### Security Benefits
+
+1. **Defense in Depth:** Multiple layers ensure complete lockdown
+2. **Fail-Safe:** If one layer fails, others still block
+3. **Audit Trail:** All actions logged for accountability
+4. **User-Friendly:** Clear message explains situation
+5. **Reversible:** Easy to unfreeze when needed
+6. **No Data Loss:** Account preserved for later reactivation
 
 ---
 

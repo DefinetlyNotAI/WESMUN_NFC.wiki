@@ -111,6 +111,7 @@ interface User {
     updated_at: Date
     password_hash: string
     approval_status: "pending" | "approved" | "rejected"
+    is_frozen: boolean
     role_name: UserRole
 }
 ```
@@ -126,6 +127,7 @@ interface User {
 - `updated_at` - Last update timestamp
 - `password_hash` - Hashed password (nullable for data-only users)
 - `approval_status` - Approval state
+- `is_frozen` - Whether the account is frozen (default: false)
 - `role_name` - Denormalized role name (from join)
 
 **Database Table:**
@@ -140,6 +142,7 @@ CREATE TABLE users
     role_id         INTEGER REFERENCES roles (id),
     password_hash   VARCHAR(255),
     approval_status VARCHAR(20)      DEFAULT 'pending',
+    is_frozen       BOOLEAN          DEFAULT FALSE,
     approved_by     UUID REFERENCES users (id),
     approved_at     TIMESTAMP,
     created_at      TIMESTAMP        DEFAULT NOW(),

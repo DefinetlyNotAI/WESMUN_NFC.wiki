@@ -427,12 +427,13 @@ X-CSRF-Token: <csrf-token>
 
 ## Permission Requirements Summary
 
-| Endpoint                            | Base Permission   | Additional Permissions | Dependencies      |
-|-------------------------------------|-------------------|------------------------|-------------------|
-| `GET /api/get/users`                | `canViewAllUsers` | None                   | None              |
-| `GET/POST /api/get/users/exports`   | `canViewAllUsers` | None                   | None              |
-| `PATCH /api/patch/users/[userId]`   | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
-| `DELETE /api/delete/users/[userId]` | `canManageUsers`  | None                   | `canViewAllUsers` |
-| `PATCH /api/patch/users/bulk`       | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
-| `POST /api/post/users/bulk`         | `canManageUsers`  | None                   | `canViewAllUsers` |
-| `POST /api/post/users`              | `canManageUsers`  | None                   | `canViewAllUsers` |
+| Endpoint                                  | Base Permission   | Additional Permissions | Dependencies      |
+|-------------------------------------------|-------------------|------------------------|-------------------|
+| `GET /api/get/users`                      | `canViewAllUsers` | None                   | None              |
+| `GET/POST /api/get/users/exports`         | `canViewAllUsers` | None                   | None              |
+| `PATCH /api/patch/users/[userId]`         | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
+| `DELETE /api/delete/users/[userId]`       | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `PATCH /api/patch/users/freeze/[userId]`  | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `PATCH /api/patch/users/bulk`             | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
+| `POST /api/post/users/bulk`               | `canManageUsers`  | None                   | `canViewAllUsers` |
+| `POST /api/post/users`                    | `canManageUsers`  | None                   | `canViewAllUsers` |

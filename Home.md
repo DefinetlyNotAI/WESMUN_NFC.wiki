@@ -79,7 +79,7 @@ In depth wiki pages for each section can be found linked below.
 
 ### Core Tables
 
-- **users** - User accounts and authentication
+- **users** - User accounts and authentication (includes `is_frozen` for account suspension)
 - **profiles** - Event-specific user data (bags, attendance, diet)
 - **nfc_links** - NFC UUID mappings
 - **roles** - User role definitions
