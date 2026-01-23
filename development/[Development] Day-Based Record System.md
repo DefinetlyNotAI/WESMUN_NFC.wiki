@@ -385,6 +385,38 @@ import {NfcScanViewDayBased} from "@/components/nfc/nfcScanViewDayBased"
 5. Non-current days show READ-ONLY badge
 6. Update attendance, bags, food as needed
 
+### Frozen Users
+
+When a user account is frozen:
+
+1. **NFC Scan Behavior:**
+   - User data displays normally
+   - Day selector shows **blue "Frozen" badge** instead of "Edit" or "Read-Only"
+   - Special frozen account alert appears at the top
+   
+2. **Read-Only Enforcement:**
+   - All fields are disabled and cannot be modified
+   - This applies to **all days**, not just non-current days
+   - Frozen status overrides normal day-based permissions
+   
+3. **Visual Indicators:**
+   - Blue frozen badge in user list
+   - Blue frozen badge in dialog title
+   - Blue frozen badge in day status area (replaces Edit/Read-Only)
+   - Lock icon in frozen account alert box
+   
+4. **Staff Workflow:**
+   - Staff can view all frozen user data
+   - Staff cannot edit any fields while user is frozen
+   - Admin must unfreeze the account before any edits can be made
+   - Freeze/unfreeze actions are logged in audit trail
+
+**Example Day Status Badges:**
+- Normal User, Current Day: `[✏️ Edit]` (green)
+- Normal User, Non-Current Day: `[🔒 Read-Only]` (amber)
+- Normal User, MUN-End: `[🔒 Read-Only]` (red)
+- **Frozen User, Any Day: `[🔵 Frozen]` (blue)**
+
 ### MUN-End State
 
 When admin sets state to `MUN-End`:
@@ -495,6 +527,81 @@ All day system operations are logged:
   "error": "Cannot update records - MUN has ended"
 }
 ```
+
+## Visual Indicators
+
+### Day Status Badges
+
+The day view selector displays different status badges based on the current state and user frozen status:
+
+| Condition                   | Badge Display    | Badge Color       | Icon        | Can Edit? |
+|-----------------------------|------------------|-------------------|-------------|-----------|
+| Current Day, Not Frozen     | `[✏️ Edit]`      | Green (Success)   | Edit pencil | ✅ Yes     |
+| Non-Current Day, Not Frozen | `[🔒 Read-Only]` | Amber (Warning)   | Lock        | ❌ No      |
+| MUN-End, Not Frozen         | `[🔒 Read-Only]` | Red (Destructive) | Lock        | ❌ No      |
+| **Any Day, Frozen User**    | `[🔵 Frozen]`    | **Blue**          | **Lock**    | **❌ No**  |
+
+### Badge Behavior Details
+
+**Edit Badge (Green):**
+- Displayed when viewing the current global day
+- User is not frozen
+- Staff has edit permissions for the day
+- All form fields are enabled
+
+**Read-Only Badge (Amber):**
+- Displayed when viewing a non-current day
+- User is not frozen
+- All form fields are disabled
+- Alert shown: "You are viewing [day] in read-only mode"
+
+**Read-Only Badge (Red):**
+- Displayed when global day is set to MUN-End
+- All days become read-only
+- All form fields are disabled
+- Alert shown: "Conference has ended"
+
+**Frozen Badge (Blue):**
+- Displayed when user account is frozen
+- Overrides all other status indicators
+- Shows for all days regardless of current day
+- Special frozen account alert displayed
+- All form fields are disabled
+- Cannot be edited until account is unfrozen
+- Frozen status is managed separately from day permissions
+
+### Alert Messages
+
+**Non-Current Day Alert (Amber):**
+```
+🔒 You are viewing [day1/day2/day3] in read-only mode.
+To make changes, switch to [current day] or change the global day in admin settings.
+```
+
+**MUN-End Alert (Red):**
+```
+🔒 Conference has ended. All days are in read-only mode.
+No changes can be made until an admin changes the global day setting.
+```
+
+**Frozen Account Alert (Blue):**
+```
+🔒 Account Frozen
+
+This user account has been frozen by an administrator.
+All fields are read-only and cannot be modified until the account is unfrozen.
+```
+
+### Color Reference
+
+- **Green (Edit):** `bg-green-500`, `text-white`
+- **Amber (Read-Only):** `bg-amber-50/100`, `text-amber-700`, `border-amber-300`
+- **Red (MUN-End):** `bg-red-50/950`, `text-red-700/300`, `border-red-300/700`
+- **Blue (Frozen):** `bg-blue-500`, `text-white`
+
+**Note:** Color values adjust automatically for light/dark mode.
+
+---
 
 ## Troubleshooting
 

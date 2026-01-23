@@ -221,6 +221,10 @@ admin@wesmun.com, System Admin, AdminPass789
 | **Use Case**          | Attendee tracking                | Staff access                    |
 | **Bulk Deletion**     | Allowed                          | Protected (use singular delete) |
 | **Singular Deletion** | Allowed                          | Allowed                         |
+| **Can Be Frozen**     | Yes                              | Yes (except admins)             |
+| **Default Frozen**    | No                               | No                              |
+
+**Note:** All users can be frozen after creation using the freeze/unfreeze feature in the admin panel, except for users with the admin role.
 
 ---
 

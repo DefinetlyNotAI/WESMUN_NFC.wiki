@@ -485,6 +485,53 @@ All freeze/unfreeze actions are fully audit logged:
 5. **Reversible:** Easy to unfreeze when needed
 6. **No Data Loss:** Account preserved for later reactivation
 
+### Integration with Day-Based System
+
+**Frozen Users in Day Views:**
+
+When staff scan or view a frozen user via NFC:
+
+1. **Day Status Badge Changes:**
+   - Normal users show: `[✏️ Edit]` or `[🔒 Read-Only]` based on day
+   - Frozen users show: `[🔵 Frozen]` (blue) for **all days**
+   
+2. **Read-Only Enforcement:**
+   - Frozen status overrides day-based permissions
+   - Even on the current active day, frozen users cannot be edited
+   - All form fields are disabled (inputs, checkboxes, selects)
+   
+3. **Visual Hierarchy:**
+   - Blue frozen badge appears in day status area
+   - Blue frozen account alert appears prominently
+   - All frozen indicators use consistent blue theming
+   
+4. **Staff Workflow:**
+   - Staff can still view frozen user data across all days
+   - Staff cannot modify any frozen user fields
+   - Admin must unfreeze account before any edits possible
+   - Day view selector remains functional (view-only)
+
+**Frozen vs. Read-Only:**
+
+| Condition                   | Badge Color | Badge Text | Can Edit? | Reason             |
+|-----------------------------|-------------|------------|-----------|--------------------|
+| Current Day, Not Frozen     | Green       | Edit       | ✅ Yes     | Normal editing     |
+| Non-Current Day, Not Frozen | Amber       | Read-Only  | ❌ No      | Wrong day          |
+| MUN-End, Not Frozen         | Red         | Read-Only  | ❌ No      | Event ended        |
+| **Any Day, Frozen**         | **Blue**    | **Frozen** | **❌ No**  | **Account frozen** |
+
+**Permission Priority:**
+
+```
+Frozen Status > Day Permissions > Role Permissions
+```
+
+If a user is frozen, they cannot be edited regardless of:
+- Which day is being viewed
+- Which day is globally active
+- Whether the viewer is admin, security, or overseer
+- Any other permission settings
+
 ---
 
 ## Data Protection

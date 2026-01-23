@@ -36,13 +36,14 @@ In depth wiki pages for each section can be found linked below.
 - `POST /api/auth/logout` - End session
 - `GET /api/auth/validate` - Check session validity
 
-### Users (9 endpoints)
+### Users (10 endpoints)
 
 > In depth wiki page can be found [here](api/%5BAPI's%5D%20Users.md)
 
 - `GET /api/users` - List all users
 - `PATCH /api/users/[userId]` - Update user
 - `DELETE /api/users/[userId]` - Delete user
+- `PATCH /api/users/freeze/[userId]` - Freeze/unfreeze user
 - `PATCH /api/users/bulk-update` - Bulk update
 - `POST /api/users/bulk-delete` - Bulk delete
 - `POST /api/users/create-data-only` - Create delegate

@@ -39,6 +39,11 @@
         },
         {
           "title": "Permissions",
+          "path": "development/[Development] Freezing Visuals.md",
+          "order": 4
+        },
+        {
+          "title": "Freezing Visuals",
           "path": "development/[Development] Permissions.md",
           "order": 4
         }
