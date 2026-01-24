@@ -29,27 +29,6 @@ openssl rand -hex 32
 4. **Double Submit Cookie Pattern**: The server validates that the header token matches the cookie token and has a valid
    signature
 
-## Protected Endpoints
-
-All POST, PATCH, and DELETE endpoints are protected:
-
-- `/api/auth/login`
-- `/api/auth/register`
-- `/api/auth/logout`
-- `/api/admin/approveUser`
-- `/api/nfc/link`
-- `/api/nfc/[uuid]/update`
-- `/api/users/create/[userId]` (PATCH and DELETE)
-- `/api/users/create/dataOnly`
-- `/api/users/create/dataOnly/bulk`
-- `/api/users/create/users/bulk`
-- `/api/users/bulk/update`
-- `/api/users/bulk/delete`
-- `/api/audit/[id]` (DELETE)
-- `/api/audit/bulkDelete`
-- `/api/daySystem/globalState/update`
-- `/api/get/alerts/[id]` (PATCH and DELETE)
-
 ## Client-Side Usage
 
 ### Using csrfFetch (Recommended)

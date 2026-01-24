@@ -2,18 +2,16 @@
 
 This document covers all NFC-related API endpoints for scanning and managing NFC links.
 
-**Last Updated:** January 20, 2026
-
 ---
 
 ## Table of Contents
 
-1. [GET /api/get/nfc/[uuid]](#get-apigetnfcuuid) - Get user by NFC scan
-2. [POST /api/post/nfc-links](#post-apipostnfc-links) - Create NFC link for user
+1. [GET /api/get/users/[uuid]](#get-apigetusersuuid) - Get user by NFC scan
+2. [POST /api/post/createNFC](#post-apipostcreatenfc) - Create NFC link for user
 
 ---
 
-## GET /api/get/nfc/[uuid]
+## GET /api/get/users/[uuid]
 
 Retrieves user information by NFC UUID or user ID, increments scan count, and logs the scan.
 
@@ -141,7 +139,7 @@ Cookie: session_token=<token>
 
 ### Implementation Details
 
-- **File:** `app/api/get/nfc/[uuid]/route.ts`
+- **File:** `app/api/get/users/[uuid]/route.ts`
 - **Method:** GET
 - **Permission Check:** `hasPermission(user.role, "canViewUsers")`
 - **Side Effects:**
@@ -162,7 +160,7 @@ Cookie: session_token=<token>
 
 ---
 
-## POST /api/post/nfc-links
+## POST /api/post/createNFC
 
 Creates a new NFC link for an approved user.
 
@@ -255,7 +253,7 @@ X-CSRF-Token: <csrf-token>
 
 ### Implementation Details
 
-- **File:** `app/api/post/nfc-links/route.ts`
+- **File:** `app/api/post/createNFC/route.ts`
 - **Method:** POST
 - **Permission Check:** `hasPermission(user.role, "canManageUsers")`
 - **CSRF:** Required via `validateCsrfFromRequest()`
@@ -326,10 +324,10 @@ export function isValidUUID(uuid: string): boolean {
 
 ## Permission Requirements Summary
 
-| Endpoint                   | Permission       | Dependencies      | CSRF |
-|----------------------------|------------------|-------------------|------|
-| `GET /api/get/nfc/[uuid]`  | `canViewUsers`   | None              | No   |
-| `POST /api/post/nfc-links` | `canManageUsers` | `canViewAllUsers` | Yes  |
+| Endpoint                    | Permission       | Dependencies      | CSRF |
+|-----------------------------|------------------|-------------------|------|
+| `GET /api/get/users/[uuid]` | `canViewUsers`   | None              | No   |
+| `POST /api/post/createNFC`  | `canManageUsers` | `canViewAllUsers` | Yes  |
 
 ---
 
@@ -340,7 +338,7 @@ export function isValidUUID(uuid: string): boolean {
 ```
 User scans NFC card → 
 App reads UUID → 
-GET /api/get/nfc/[uuid] → 
+GET /api/get/users/[uuid] → 
 Display user profile
 ```
 
@@ -349,7 +347,7 @@ Display user profile
 ```
 User enters user ID → 
 GET /api/nfc/123 → 
-Redirect to /api/get/nfc/kptfal4nobb-esj3nkod5g → 
+Redirect to /api/get/users/kptfal4nobb-esj3nkod5g → 
 Display user profile
 ```
 
@@ -358,7 +356,7 @@ Display user profile
 ```
 Admin creates user → 
 User approved → 
-POST /api/post/nfc-links → 
+POST /api/post/createNFC → 
 NFC UUID generated → 
 Print NFC card with UUID
 ```
@@ -379,9 +377,9 @@ This prevents attackers from:
 **Correct Flow:**
 
 ```
-Unauthenticated → GET /api/get/nfc/[uuid] → 204 No Content (no body)
-Authenticated but no permission → GET /api/get/nfc/[uuid] → 403 Forbidden
-Authenticated with permission → GET /api/get/nfc/[uuid] → 200 OK (user data)
+Unauthenticated → GET /api/get/users/[uuid] → 204 No Content (no body)
+Authenticated but no permission → GET /api/get/users/[uuid] → 403 Forbidden
+Authenticated with permission → GET /api/get/users/[uuid] → 200 OK (user data)
 ```
 
 ### Scan Count Behavior

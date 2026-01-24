@@ -623,7 +623,7 @@ POST /api/auth/register
 
 // Protected endpoints (auth required), Returns 204 if not authenticated
 GET /api/users          // + canViewAllUsers permission
-GET /api/nfc/[uuid]
+GET /api/users/update/[uuid]
 PATCH /api/users/[id]   // + canManageUsers permission
 // etc
 ```

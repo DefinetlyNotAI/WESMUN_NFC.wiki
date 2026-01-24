@@ -61,7 +61,7 @@ This document describes error handling patterns, status codes, and best practice
 **Example:**
 
 ```
-GET /api/nfc/[uuid] (not authenticated)
+GET /api/users/update/[uuid] (not authenticated)
 → 204 No Content
 (Empty response body)
 ```
@@ -423,7 +423,7 @@ Response: 403 Forbidden
 #### Field Update Denied
 
 ```
-Request: PATCH /api/nfc/[uuid]/update
+Request: PATCH /api/users/update/[uuid]
 Body: { "diet": "veg" }
 User Role: security
 
@@ -464,7 +464,7 @@ Response: 400 Bad Request
 #### Field Too Long
 
 ```
-Request: PATCH /api/nfc/[uuid]/update
+Request: PATCH /api/users/update/[uuid]
 Body: { "allergens": "very long string exceeding 500 characters..." }
 
 Response: 400 Bad Request
@@ -519,7 +519,7 @@ Response: 400 Bad Request
 #### Duplicate NFC Link
 
 ```
-Request: POST /api/nfc-links
+Request: POST /api/createNFC
 Body: { "userId": "user-with-existing-link" }
 
 Response: 400 Bad Request
@@ -531,7 +531,7 @@ Response: 400 Bad Request
 #### Foreign Key Violation
 
 ```
-Request: POST /api/nfc-links
+Request: POST /api/createNFC
 Body: { "userId": "non-existent-user-id" }
 
 Response: 404 Not Found

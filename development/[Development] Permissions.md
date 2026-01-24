@@ -261,10 +261,10 @@ their own permission requirements.
 
 #### NFC/Scanning APIs
 
-| Endpoint          | Method | Required Permission(s) | Description                                     |
-|-------------------|--------|------------------------|-------------------------------------------------|
-| `/api/nfc/[uuid]` | GET    | `canViewUsers`         | Get user data by NFC UUID (scans automatically) |
-| `/api/nfc/link`   | POST   | `canManageUsers`       | Create NFC link for user                        |
+| Endpoint                   | Method | Required Permission(s) | Description                                     |
+|----------------------------|--------|------------------------|-------------------------------------------------|
+| `/api/users/update/[uuid]` | GET    | `canViewUsers`         | Get user data by NFC UUID (scans automatically) |
+| `/api/users/link`          | POST   | `canManageUsers`       | Create NFC link for user                        |
 
 #### Stats & Monitoring APIs
 

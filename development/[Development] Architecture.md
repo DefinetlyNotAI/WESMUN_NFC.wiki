@@ -70,9 +70,9 @@ User APIs:
 • GET /api/users/export (PDF)
 
 NFC APIs:
-• GET /api/nfc/[uuid] (scan resolution)
-• PATCH /api/nfc/[uuid]/update
-• POST /api/nfc/link
+• GET /api/users/update/[uuid] (scan resolution)
+• PATCH /api/users/update/[uuid]
+• POST /api/users/link
 
 Admin APIs:
 • POST /api/admin/approveUser
@@ -83,7 +83,7 @@ System APIs:
 • POST /api/daySystem/globalState/update
 • GET /api/get/stats
 • GET /api/get/alerts
-• GET /api/get/syncVersion"]
+• GET /api/get/sync-version"]
     BLL["🧠 BUSINESS LOGIC LAYER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 lib/ folder (Server-only modules)
@@ -196,7 +196,7 @@ Side effects: audit logs, alerts "| API
         FLOW_NFC["📱 NFC SCAN FLOW
 ━━━━━━━━━━━━━━━━━━━━━━━
 1. Scan NFC tag → UUID
-2. GET /api/nfc/[uuid]?day=X
+2. GET /api/users/update/[uuid]?day=X
 3. Check canViewUsers permission
 4. Get global day state
 5. JOIN users + nfc_links + day_records
@@ -374,7 +374,7 @@ admin: full system access"]
     - `/daySystem/globalState/update` - Set day state (admin only)
     - `/get/stats` - Statistics aggregation
     - `/get/alerts` - Admin alerts
-    - `/get/syncVersion` - Data version for sync detection
+    - `/get/sync-version` - Data version for sync detection
 
 **Security**: CSRF validation on all mutations, session validation, permission checks
 
@@ -567,9 +567,9 @@ admin: full system access"]
 ### 2. NFC Scan & Update Flow
 
 ```
-GET /api/nfc/[uuid]?day=day2
+GET /api/users/update/[uuid]?day=day2
 1. ScannerView captures NFC UUID from device
-2. Client sends GET /api/nfc/[uuid]
+2. Client sends GET /api/users/update/[uuid]
    Cookies: { session_token: "TOKEN" }
 3. API validates session → getCurrentUser()
 4. Check permission: hasPermission(user.role, "canViewUsers")
@@ -589,9 +589,9 @@ GET /api/nfc/[uuid]?day=day2
 8. Return { user, profile, nfcLink, role }
 9. Client displays user data in NfcScanView
 
-PATCH /api/nfc/[uuid]/update
+PATCH /api/users/update/[uuid]/
 10. User toggles attendance checkbox → triggers update
-11. Client sends PATCH /api/nfc/[uuid]/update
+11. Client sends PATCH /api/users/update/[uuid]
     Headers: { "x-csrf-token": "TOKEN" }
     Body: { attendance: true, bagsChecked: true }
 12. API validates CSRF + session
@@ -789,7 +789,7 @@ global_day_config (1 row only)       [Singleton table]
 ### Sync Version System
 
 ```
-1. Client polls GET /api/get/syncVersion every 10 seconds
+1. Client polls GET /api/get/sync-version every 10 seconds
 2. API returns hash of:
    - Latest audit_logs.created_at
    - global_day_config.updated_at

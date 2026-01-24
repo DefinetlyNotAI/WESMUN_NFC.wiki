@@ -62,9 +62,9 @@ In depth wiki pages for each section can be found linked below.
 
 > In depth wiki page can be found [here](api/%5BAPI's%5D%20NFC.md)
 
-- `GET /api/nfc/[uuid]` - Scan NFC link
-- `PATCH /api/nfc/[uuid]/update` - Update via NFC
-- `POST /api/nfc-links` - Create NFC link
+- `GET /api/users/update/[uuid]` - Scan NFC link
+- `PATCH /api/users/update/[uuid]` - Update via NFC
+- `POST /api/createNFC` - Create NFC link
 
 ### Audit (3 endpoints)
 
