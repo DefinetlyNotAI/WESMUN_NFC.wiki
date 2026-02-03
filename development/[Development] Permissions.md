@@ -31,6 +31,8 @@ export type Permission =
     | "canUpdateDiet"
     | "canUpdateAllergens"
     | "canManageUsers"         // Administrative permissions
+    | "canFreezeUsers"
+    | "canUnfreezeUsers"
     | "canApproveUsers"
     | "canUpdateGlobalDayState"
     | "canModifyAuditLogs"
@@ -62,6 +64,8 @@ export type Permission =
 ### Administrative Permissions (System State Modification)
 
 - **canManageUsers**: Full user management actions (create, update, delete, bulk operations, role changes where allowed)
+- **canFreezeUsers**: Can freeze user accounts (prevent user actions while keeping the account active)
+- **canUnfreezeUsers**: Can unfreeze user accounts (restore access to frozen accounts)
 - **canApproveUsers**: Can approve or reject pending users (Admin approval queue and related endpoints) - *Note:
   Currently defined but approval endpoints use `canManageUsers` instead*
 - **canUpdateGlobalDayState**: Can update the global day state (day1, day2, day3, MUN-End)
@@ -72,12 +76,12 @@ export type Permission =
 
 The permissions for each role are defined in `lib/shared/data/permissions.ts`:
 
-| Role         | canViewAdminPanel | canViewAllUsers | canViewUsers | canManageUsers | canSetAttendance | canSetBagsChecked | canSetFoodReceived | canUpdateDiet | canViewStats | canViewAlerts | canViewAuditLogs | canUpdateGlobalDayState |
-|--------------|-------------------|-----------------|--------------|----------------|------------------|-------------------|--------------------|---------------|--------------|---------------|------------------|-------------------------|
-| **user**     | ❌                 | ❌               | ❌            | ❌              | ❌                | ❌                 | ❌                  | ❌             | ❌            | ❌             | ❌                | ❌                       |
-| **overseer** | ❌                 | ❌               | ✅            | ❌              | ❌                | ❌                 | ❌                  | ❌             | ❌            | ❌             | ❌                | ❌                       |
-| **security** | ❌                 | ❌               | ✅            | ❌              | ✅                | ✅                 | ✅                  | ✅             | ❌            | ❌             | ❌                | ❌                       |
-| **admin**    | ✅                 | ✅               | ✅            | ✅              | ✅                | ✅                 | ✅                  | ✅             | ✅            | ✅             | ❌                | ✅                       |
+| Role         | canViewAdminPanel | canViewAllUsers | canViewUsers | canManageUsers | canFreezeUsers | canUnfreezeUsers | canSetAttendance | canSetBagsChecked | canSetFoodReceived | canUpdateDiet | canViewStats | canViewAlerts | canViewAuditLogs | canUpdateGlobalDayState |
+|--------------|-------------------|-----------------|--------------|----------------|----------------|------------------|------------------|-------------------|--------------------|---------------|--------------|---------------|------------------|-------------------------|
+| **user**     | ❌                 | ❌               | ❌            | ❌              | ❌              | ❌                | ❌                | ❌                 | ❌                  | ❌             | ❌            | ❌             | ❌                | ❌                       |
+| **overseer** | ❌                 | ❌               | ✅            | ❌              | ❌              | ❌                | ❌                | ❌                 | ❌                  | ❌             | ❌            | ❌             | ❌                | ❌                       |
+| **security** | ❌                 | ❌               | ✅            | ❌              | ❌              | ❌                | ✅                | ✅                 | ✅                  | ✅             | ❌            | ❌             | ❌                | ❌                       |
+| **admin**    | ✅                 | ✅               | ✅            | ✅              | ✅              | ✅                | ✅                | ✅                 | ✅                  | ✅             | ✅            | ✅             | ❌                | ✅                       |
 
 ## Helper Functions
 

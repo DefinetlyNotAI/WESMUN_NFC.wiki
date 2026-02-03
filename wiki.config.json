@@ -59,9 +59,14 @@
           "order": 1
         },
         {
+          "title": "Bulk Freeze Feature",
+          "path": "development/[Development] Bulk Freeze Feature.md",
+          "order": 2
+        },
+        {
           "title": "Script Basics",
           "path": "scripts/[Scripts] Basics.md",
-          "order": 2
+          "order": 3
         }
       ]
     },

@@ -1,487 +1,230 @@
-# Admin APIs
+# Admin API
 
-This document covers all admin-specific API endpoints for user approval and management.
-
----
-
-## GET /api/get/users/pending
-
-Retrieves all users pending approval.
-
-### Authentication
-
-- **Required:** Yes
-- **Required Permission:** `canApproveUsers`
-- **Permission Dependencies:** Requires `canViewAdminPanel` (checked in some permission configurations)
-
-### Request
-
-**Headers:**
-
-```
-Cookie: session_token=<token>
-```
-
-**Query Parameters:** None
-
-### Response
-
-**Success (200 OK):**
-
-```json
-{
-  "users": [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "email": "newuser@example.com",
-      "name": "John Pending",
-      "created_at": "2024-01-15T10:30:00Z",
-      "approval_status": "pending"
-    }
-  ]
-}
-```
-
-**Error (401 Unauthorized):**
-
-```json
-{
-  "error": "Unauthorized"
-}
-```
-
-**Error (403 Forbidden):**
-
-```json
-{
-  "error": "Forbidden"
-}
-```
-
-### Implementation Details
-
-- **File:** `app/api/get/users/pending/route.ts`
-- **Method:** GET
-- **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
-- **Returns:** Users with `approval_status = 'pending'`
-- **Sorting:** By `created_at DESC` (newest first)
-
-### Notes
-
-- Only returns users with `approval_status: "pending"`
-- Does not include profile or NFC link data (users don't have them yet)
-- Used for admin approval queue/dashboard
-- Real-time data (no caching)
+This document describes admin-specific API endpoints including day state management and system configuration.
 
 ---
 
-## POST /api/post/user-approvals
+## Table of Contents
 
-Approves or rejects a pending user.
+- [Day State Management](#day-state-management)
+  - [GET /api/get/day-state](#get-apigetday-state)
+  - [PATCH /api/patch/day-state](#patch-apipatchday-state)
+- [Synchronization](#synchronization)
+  - [GET /api/get/sync-version](#get-apigetsync-version)
 
-### Authentication
+---
 
-- **Required:** Yes
-- **Required Permission:** `canApproveUsers`
-- **Permission Dependencies:** Requires `canViewAdminPanel` (in some checks)
-- **CSRF Protection:** Required
+## Day State Management
 
-### Request
+### GET /api/get/day-state
 
-**Headers:**
+Retrieves the current global day state. Accessible to all authenticated users.
 
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-X-CSRF-Token: <csrf-token>
-```
+**Endpoint:** `GET /api/get/day-state`
 
-**Body:**
+**Authentication Required:** Yes
 
+**CSRF Token Required:** No
+
+**Permissions Required:** Authenticated user
+
+**Request Body:** None
+
+**Success Response (200 OK):**
 ```json
 {
-  "userId": "550e8400-e29b-41d4-a716-446655440000",
-  "approved": true
+  "currentDay": "day1",
+  "updatedAt": "2026-01-02T10:00:00.000Z",
+  "updatedBy": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-**Fields:**
+**Response Schema:**
 
-- `userId` (string, required): UUID of the user to approve/reject
-- `approved` (boolean, required): `true` to approve, `false` to reject
+| Field      | Type   | Description                                               |
+|------------|--------|-----------------------------------------------------------|
+| currentDay | string | Current global day (`day1`, `day2`, `day3`, or `MUN-End`) |
+| updatedAt  | string | ISO timestamp of last update                              |
+| updatedBy  | string | User ID of who last updated the state                     |
 
-### Response
+**Error Responses:**
 
-**Success (200 OK) - Approved:**
+| Status Code | Response                                        | Description                                |
+|-------------|-------------------------------------------------|--------------------------------------------|
+| 401         | No content                                      | Not authenticated (returns 204 No Content) |
+| 500         | `{"error": "Failed to fetch global day state"}` | Server error                               |
 
+**File:** `app/api/get/day-state/route.ts`
+
+**Notes:**
+- All authenticated users can read the day state
+- Day state determines which day records are displayed/edited
+- When day is `MUN-End`, system defaults to `day1` for queries
+
+---
+
+### PATCH /api/patch/day-state
+
+Updates the global day state. Admin only.
+
+**Endpoint:** `PATCH /api/patch/day-state`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canUpdateGlobalDayState`
+
+**Request Body:**
+```json
+{
+  "day": "day2",
+  "previousDay": "day1"
+}
+```
+
+**Request Body Schema:**
+
+| Field       | Type   | Required | Description                                          |
+|-------------|--------|----------|------------------------------------------------------|
+| day         | string | Yes      | New day state (`day1`, `day2`, `day3`, or `MUN-End`) |
+| previousDay | string | No       | Previous day (for audit logging)                     |
+
+**Success Response (200 OK):**
 ```json
 {
   "success": true,
-  "message": "User approved successfully"
+  "currentDay": "day2",
+  "updatedAt": "2026-01-02T10:30:00.000Z",
+  "updatedBy": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-**Success (200 OK) - Rejected:**
+**Response Schema:**
 
-```json
-{
-  "success": true,
-  "message": "User rejected successfully"
-}
-```
+| Field      | Type    | Description                    |
+|------------|---------|--------------------------------|
+| success    | boolean | Always true on success         |
+| currentDay | string  | New current day                |
+| updatedAt  | string  | ISO timestamp of update        |
+| updatedBy  | string  | User ID of who made the update |
 
-**Error (400 Bad Request):**
+**Error Responses:**
 
-```json
-{
-  "error": "Invalid request"
-}
-```
+| Status Code | Response                                                                       | Description                                |
+|-------------|--------------------------------------------------------------------------------|--------------------------------------------|
+| 400         | `{"error": "Missing 'day' parameter"}`                                         | day field not provided                     |
+| 400         | `{"error": "Invalid day parameter"}`                                           | day not one of valid values                |
+| 401         | No content                                                                     | Not authenticated (returns 204 No Content) |
+| 403         | `{"error": "Forbidden - insufficient permissions to update global day state"}` | User doesn't have permission               |
+| 403         | `{"error": "Invalid CSRF token"}`                                              | CSRF validation failed                     |
+| 500         | `{"error": "Failed to update global day state"}`                               | Server error                               |
 
-**Error (401 Unauthorized):**
+**Side Effects:**
+- Updates global_day_state table with new day
+- Sets updatedAt to current timestamp
+- Sets updatedBy to current user's ID
+- Creates audit log entry (action: `update_global_day_state`)
+- All future queries will use new day by default
 
-```json
-{
-  "error": "Unauthorized"
-}
-```
+**File:** `app/api/patch/day-state/route.ts`
 
-**Error (403 Forbidden):**
+**Valid Day Values:**
+- `day1` - First day of MUN
+- `day2` - Second day of MUN
+- `day3` - Third day of MUN
+- `MUN-End` - Event concluded (defaults to day1 for queries)
 
-```json
-{
-  "error": "Forbidden"
-}
-```
-
-**Error (404 Not Found):**
-
-```json
-{
-  "error": "User not found"
-}
-```
-
-### Implementation Details
-
-- **File:** `app/api/post/user-approvals/route.ts`
-- **Method:** POST
-- **Permission Check:** `hasPermission(user.role, "canApproveUsers")`
-- **CSRF Validation:** Required via `validateCsrfFromRequest()`
-- **Database Updates:**
-    - Sets `approval_status` to 'approved' or 'rejected'
-    - Records `approved_by` and `approved_at` timestamp
-- **Audit Log:** Creates entry with action "user_approved" or "user_rejected"
-
-### Notes
-
-- Updates user's `approval_status` to "approved" or "rejected"
-- Sets `approved_at` timestamp and `approved_by`
-- Creates audit log entry with target user details
-- Approved users can immediately log in
-- Rejected users cannot log in
-- CSRF token must be obtained from `/api/get/csrf` before making request
+**Notes:**
+- Only admins with `canUpdateGlobalDayState` permission can update
+- Validates day parameter before updating
+- Audit log includes previous and new day
+- Changes affect which day_records are displayed/edited globally
+- previousDay is optional but recommended for audit trail
 
 ---
 
-## Approval Workflow
+## Synchronization
 
-### User Registration Flow
+### GET /api/get/sync-version
 
-1. User registers via `/api/post/registrations`
-2. User account created with `approval_status: "pending"`
-3. User cannot log in yet
+Returns a version number representing the current state of the database. Used by clients to detect when data has changed.
 
-### Admin Approval Flow
+**Endpoint:** `GET /api/get/sync-version`
 
-1. Admin views pending users via `GET /api/get/users/pending`
-2. Admin reviews user information
-3. Admin approves or rejects via `POST /api/post/user-approvals`
-4. User status updated to "approved" or "rejected"
+**Authentication Required:** No
 
-### Post-Approval
+**CSRF Token Required:** No
 
-- **Approved users:**
-    - Can log in immediately
-    - Default role: "user" (or "security" for @wesmun.com emails)
-    - Profile and day records created automatically when first updated
-    - Receive full system access per role permissions
+**Permissions Required:** None (public endpoint)
 
-- **Rejected users:**
-    - Cannot log in
-    - Account remains in database but inactive
-    - Can be approved later if needed
+**Request Body:** None
 
----
+**Success Response (200 OK):**
+```json
+{
+  "version": "1704196800.123"
+}
+```
 
-## Permission Requirements Summary
+**Response Schema:**
 
-| Endpoint                      | Permission        | Dependencies        |
-|-------------------------------|-------------------|---------------------|
-| `GET /api/get/users/pending`  | `canApproveUsers` | `canViewAdminPanel` |
-| `POST /api/post/user-approvals` | `canApproveUsers` | `canViewAdminPanel` |
+| Field   | Type   | Description                                                          |
+|---------|--------|----------------------------------------------------------------------|
+| version | string | Unix timestamp (in seconds with decimals) of most recent data change |
 
-**Note:** The `canApproveUsers` permission requires `canViewAdminPanel` as the approval UI is part of the admin panel.
+**Error Responses:**
 
-- Can be deleted manually by admin if needed
-- No notification sent (would need to be implemented)
+| Status Code | Response           | Description                                                      |
+|-------------|--------------------|------------------------------------------------------------------|
+| 500         | `{"version": "0"}` | Server error (returns stable version to prevent false positives) |
 
----
+**Response Headers:**
+```
+Cache-Control: no-store, max-age=0
+```
 
-## Approval Best Practices
+**File:** `app/api/get/sync-version/route.ts`
 
-### Security Considerations
+**Implementation Details:**
+Version is calculated from the most recent timestamp across:
+- users.updated_at
+- audit_logs.created_at
+- admin_alerts.created_at
+- day_records.updated_at
 
-1. **Verify Email Domains**
-    - Check if email is from trusted domain
-    - Be cautious with generic email providers
-    - @wesmun.com emails may need higher privileges
+**Notes:**
+- Public endpoint (no authentication required)
+- Returns stable version "0" on error to prevent false sync triggers
+- Cache headers prevent caching of version
+- Clients should poll this endpoint periodically
+- When version changes, clients should refresh data
+- Uses database indexes for efficient queries
+- Falls back to "0" if no data exists yet
 
-2. **Review Registration Details**
-    - Verify name appears legitimate
-    - Check for suspicious patterns
-    - Look for duplicate or similar entries
-
-3. **Audit Trail**
-    - All approvals are logged
-    - Includes approving admin's ID
-    - Timestamp recorded for compliance
-
-### Workflow Recommendations
-
-1. **Regular Review**
-    - Check pending queue daily during active registration periods
-    - Set up notifications for new registrations
-
-2. **Batch Processing**
-    - Review multiple users at once
-    - Look for patterns (e.g., group registrations)
-
-3. **Communication**
-    - Consider implementing email notifications
-    - Inform rejected users of alternative registration methods
-
----
-
-## Admin Dashboard Integration
-
-### Typical UI Components
-
-**Pending Users Table:**
-
+**Usage Example:**
 ```javascript
-const PendingUsersTable = () => {
-    const [users, setUsers] = useState([]);
-
-    useEffect(() => {
-        fetch('/api/get/users/pending', {
-            credentials: 'include',
-        })
-            .then(res => res.json())
-            .then(data => setUsers(data.users));
-    }, []);
-
-    const handleApprove = async (userId, approved) => {
-        await fetch('/api/post/user-approvals', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-Token': await getCsrfToken()
-            },
-            credentials: 'include',
-            body: JSON.stringify({userId, approved}),
-        });
-        // Refresh list
-    };
-
-    return (
-        <table>
-            {users.map(user => (
-                <tr key={user.id}>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>{new Date(user.created_at).toLocaleDateString()}</td>
-                    <td>
-                        <button onClick={() => handleApprove(user.id, true)}>
-                            Approve
-                        </button>
-                        <button onClick={() => handleApprove(user.id, false)}>
-                            Reject
-                        </button>
-                    </td>
-                </tr>
-            ))}
-        </table>
-    );
+// Client-side polling
+const checkForUpdates = async () => {
+  const response = await fetch('/api/get/sync-version');
+  const { version } = await response.json();
+  
+  if (version !== lastKnownVersion) {
+    // Data has changed, refresh
+    await refreshData();
+    lastKnownVersion = version;
+  }
 };
+
+// Poll every 30 seconds
+setInterval(checkForUpdates, 30000);
 ```
 
 ---
 
-## Code Examples
+## Related Documentation
 
-### Get Pending Users
-
-```javascript
-const response = await fetch('/api/get/users/pending', {
-    credentials: 'include',
-});
-
-if (response.ok) {
-    const data = await response.json();
-    console.log('Pending users:', data.users);
-    console.log(`Found ${data.users.length} users awaiting approval`);
-} else {
-    console.error('Failed to fetch pending users');
-}
-```
-
-### Approve User
-
-```javascript
-const approveUser = async (userId) => {
-    const response = await fetch('/api/post/user-approvals', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': await getCsrfToken()
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-            userId: userId,
-            approved: true,
-        }),
-    });
-
-    if (response.ok) {
-        const data = await response.json();
-        console.log(data.message); // "User approved successfully"
-        return true;
-    } else {
-        const error = await response.json();
-        console.error('Approval failed:', error.error);
-        return false;
-    }
-};
-```
-
-### Reject User
-
-```javascript
-const rejectUser = async (userId) => {
-    const response = await fetch('/api/post/user-approvals', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': await getCsrfToken()
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-            userId: userId,
-            approved: false, // false = reject
-        }),
-    });
-
-    if (response.ok) {
-        const data = await response.json();
-        console.log(data.message); // "User rejected successfully"
-        return true;
-    } else {
-        const error = await response.json();
-        console.error('Rejection failed:', error.error);
-        return false;
-    }
-};
-```
-
----
-
-## Error Handling
-
-### Common Errors
-
-**Invalid Request:**
-
-- Missing userId or approved parameter
-- userId is not a valid UUID
-- approved is not a boolean
-
-**Unauthorized:**
-
-- No session token provided
-- Session token is invalid or expired
-- User is not logged in
-
-**Forbidden:**
-
-- User role lacks `canManageUsers` permission
-- Only admins can approve users
-- Attempting to approve with non-admin account
-
-### Error Recovery
-
-```javascript
-const approveWithRetry = async (userId, approved, maxRetries = 3) => {
-    for (let i = 0; i < maxRetries; i++) {
-        try {
-            const response = await fetch('/api/post/user-approvals', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-Token': await getCsrfToken()
-                },
-                credentials: 'include',
-                body: JSON.stringify({userId, approved}),
-            });
-
-            if (response.ok) {
-                return await response.json();
-            }
-
-            if (response.status === 401 || response.status === 403) {
-                // Don't retry auth errors
-                throw new Error('Authentication/Authorization failed');
-            }
-
-            if (i === maxRetries - 1) {
-                throw new Error('Max retries reached');
-            }
-
-            // Wait before retry
-            await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
-        } catch (error) {
-            if (i === maxRetries - 1) throw error;
-        }
-    }
-};
-```
-
----
-
-## Database Schema
-
-### Relevant Tables
-
-**users table (approval-related fields):**
-
-```sql
-CREATE TABLE users
-(
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email           VARCHAR(255) UNIQUE NOT NULL,
-    name            VARCHAR(255)        NOT NULL,
-    password_hash   VARCHAR(255),
-    role_id         INTEGER REFERENCES roles (id),
-    approval_status VARCHAR(20)      DEFAULT 'pending',
-    approved_by     UUID REFERENCES users (id),
-    approved_at     TIMESTAMP,
-    created_at      TIMESTAMP        DEFAULT NOW(),
-    updated_at      TIMESTAMP        DEFAULT NOW()
-);
-```
-
-### Approval Status Values
-
-- `"pending"` - User registered but not yet reviewed
-- `"approved"` - User approved and can log in
-- `"rejected"` - User rejected and cannot log in
+- [User Management API](%5BAPI's%5D%20Users.md)
+- [Authentication API](%5BAPI's%5D%20Authentication.md)
+- [Admin API](%5BAPI's%5D%20Admin.md)
+- [Statistics & Alerts API](%5BAPI's%5D%20Statistics%20&%20Alerts.md)

@@ -494,18 +494,6 @@ See **[[API's] Audit](../api/%5BAPI's%5D%20Audit.md)** for API endpoints to quer
 
 ---
 
-## Changelog
-
-**2026-01-01** - Enhanced audit logging implementation
-
-- Added old/new value tracking for all updates
-- Added actor/target name and email caching
-- Added tamper-evident logging for audit log deletions
-- Added comprehensive logging for all previously unlogged actions
-- Enhanced all existing logs with detailed metadata
-
----
-
 ## Related Documentation
 
 - [[API's] Audit](../api/%5BAPI's%5D%20Audit.md) - Audit API endpoints

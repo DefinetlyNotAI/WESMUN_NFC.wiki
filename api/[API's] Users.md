@@ -1,562 +1,1346 @@
-# User Management APIs
+# Users API
 
-This document covers all user management API endpoints.
-
-**Last Updated:** January 20, 2026
+This document describes all user management API endpoints.
 
 ---
 
 ## Table of Contents
 
-1. [GET /api/get/users](#get-apigetusers) - Get all users
-2. [GET /api/get/users/exports · POST /api/post/users/exports](#get-apigetusersexports--post-apipostusersexports) - Export users (CSV/PDF)
-3. [PATCH /api/patch/users/[userId]](#patch-apipatchusersuserid) - Update single user
-4. [DELETE /api/delete/users/[userId]](#delete-apideleteusersuserid) - Delete single user
-5. [PATCH /api/patch/users/freeze/[userId]](#patch-apipatchusersfreezeuserid) - Freeze/unfreeze user account
-6. [PATCH /api/patch/users/bulk](#patch-apipatchusersbulk) - Bulk update users
-7. [POST /api/post/users/bulk](#post-apipostusersbulk) - Bulk create data-only users
-8. [POST /api/post/users](#post-apipostusers) - Create single data-only user
+- [User Retrieval](#user-retrieval)
+  - [GET /api/get/users](#get-apigetusers)
+  - [GET /api/get/users/[uuid]](#get-apigetusersuuid)
+  - [GET /api/get/users/pending](#get-apigetuserspending)
+  - [GET /api/get/users/exports](#get-apigetusersexports)
+  - [POST /api/post/users/exports](#post-apipostusersexports)
+- [User Creation](#user-creation)
+  - [POST /api/post/users](#post-apipostusers)
+  - [POST /api/post/users/bulk](#post-apipostusersbulk)
+  - [POST /api/post/staff/bulk](#post-apipoststaffbulk)
+- [User Updates](#user-updates)
+  - [PATCH /api/patch/users/[userId]](#patch-apipatchusersuserid)
+  - [PATCH /api/patch/users/update/[uuid]](#patch-apipatchusersupdateuuid)
+  - [PATCH /api/patch/users/bulk](#patch-apipatchusersbulk)
+  - [PATCH /api/patch/users/freeze/[userId]](#patch-apipatchusersfreezeuserid)
+- [User Deletion](#user-deletion)
+  - [DELETE /api/delete/users/[userId]](#delete-apideleteusersuserid)
+  - [POST /api/delete/users/bulk](#post-apideleteusersbulk)
+- [User Approvals](#user-approvals)
+  - [POST /api/post/user-approvals](#post-apipostuser-approvals)
 
 ---
 
-## GET /api/get/users
+## User Retrieval
 
-Retrieves all approved users with their day-specific profiles.
+### GET /api/get/users
 
-### Authentication
+Retrieves all approved users with their day records, NFC links, and role information.
 
-- **Required:** Yes
-- **Required Permission:** `canViewAllUsers`
-- **Permission Dependencies:** None
+**Endpoint:** `GET /api/get/users`
 
-### Request
+**Authentication Required:** Yes
 
-**Headers:**
+**CSRF Token Required:** No
 
-```
-Cookie: session_token=<token>
-```
+**Permissions Required:** `canViewAllUsers`
 
 **Query Parameters:**
 
-- `day` (string, optional): Day to fetch (`day1`, `day2`, `day3`)
-    - Default: Current global day
+| Parameter | Type   | Required | Description                                                                                    |
+|-----------|--------|----------|------------------------------------------------------------------------------------------------|
+| day       | string | No       | Specific day to retrieve records for (`day1`, `day2`, `day3`). Defaults to current global day. |
 
-### Response
-
-**Success (200 OK):**
-
+**Success Response (200 OK):**
 ```json
 {
-  "users": [ "/* array of user objects with profile, nfc_link, role */" ],
+  "users": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "user@example.com",
+      "name": "User Name",
+      "image": null,
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-02T00:00:00.000Z",
+      "approval_status": "approved",
+      "is_frozen": false,
+      "profile": {
+        "id": "profile-id",
+        "bags_checked": false,
+        "attendance": true,
+        "received_food": false,
+        "diet": "nonveg",
+        "allergens": null,
+        "day": "day1"
+      },
+      "nfc_link": {
+        "id": "nfc-id",
+        "uuid": "550e8400-e29b-41d4-a716-446655440001",
+        "scan_count": 5,
+        "last_scanned_at": "2026-01-02T10:00:00.000Z"
+      },
+      "role": {
+        "id": 1,
+        "name": "user",
+        "description": "Regular user"
+      }
+    }
+  ],
   "currentDay": "day1"
 }
 ```
 
-### Implementation Details
+**Error Responses:**
 
-- **File:** `app/api/get/users/route.ts`
-- **Permission Check:** `hasPermission(user.role, "canViewAllUsers")`
-- **Returns:** Only users with `approval_status = 'approved'`
-- **Joins:** Fetches from users, day_records, nfc_links, and roles tables
+| Status Code | Response                             | Description              |
+|-------------|--------------------------------------|--------------------------|
+| 401         | `{"error": "Unauthorized"}`          | Not authenticated        |
+| 403         | `{"error": "Forbidden"}`             | Insufficient permissions |
+| 500         | `{"error": "Internal server error"}` | Server error             |
 
-### Notes
+**File:** `app/api/get/users/route.ts`
 
-- Profile data is day-specific from `day_records` table
-- Diet and allergen data applies across all days
-- Daily fields (bags_checked, attendance, received_food) are day-specific
-
----
-
-## GET /api/get/users/exports · POST /api/post/users/exports
-
-Exports user data as CSV or PDF. Both GET and POST handlers forward to the same export utility.
-
-### Authentication
-
-- **Required:** Yes
-- **Required Permission:** `canViewAllUsers`
-
-### Request
-
-**GET Method - Headers:**
-
-```
-Cookie: session_token=<token>
-```
-
-**GET Method - Query Parameters:**
-
-- `format` (string): `csv` or `pdf` (default: `csv`)
-- `day` (string, optional): Day to export (`day1`, `day2`, `day3`)
-- `bags` (string, optional): Filter by bags checked (`true` or `false`)
-- `attendance` (string, optional): Filter by attendance (`true` or `false`)
-- `diet` (string, optional): Filter by diet (`veg` or `nonveg`)
-- `mode` (string, optional): `count` to get count only
-
-**POST Method - Body:**
-
-```json
-{
-  "format": "csv",
-  "day": "day1",
-  "bags": "true",
-  "attendance": "true",
-  "diet": "veg",
-  "mode": "export"
-}
-```
-
-### Response
-
-**Success (200 OK) - CSV / PDF / Count**
-
-- CSV and PDF responses return appropriate Content-Type and Content-Disposition headers
-- Count mode returns JSON with `total` and `filtered`
-
-### Implementation Details
-
-- **File:** `app/api/get/users/exports/route.ts` and `app/api/post/users/exports/route.ts` (both delegate to `lib/server/utils/exportUserData.ts`)
-- **Permission Check:** `hasPermission(user.role, "canViewAllUsers")`
-- **Supported Formats:** CSV, PDF
-- **Filtering:** By bags, attendance, diet status
+**Notes:**
+- Returns only users with `approval_status = 'approved'`
+- Includes day records for the specified day or current global day
+- Left joins ensure users without NFC links or profiles are still returned
+- Current day is determined from global day state if not specified
 
 ---
 
-## PATCH /api/patch/users/[userId]
+### GET /api/get/users/[uuid]
 
-Updates a single user's profile, role, or data.
+Retrieves a user by their NFC UUID or numeric user ID. Returns user information with profile and NFC link data.
 
-### Authentication
+**Endpoint:** `GET /api/get/users/[uuid]`
 
-- **Required:** Yes
-- **Required Permission:** `canManageUsers`
-- **Permission Dependencies:** Requires `canViewAllUsers`
-- **CSRF Protection:** Required
+**Authentication Required:** Yes
 
-### Request
+**CSRF Token Required:** No
 
-**Headers:**
+**Permissions Required:** `canViewUsers`
 
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-X-CSRF-Token: <csrf-token>
-```
+**Path Parameters:**
 
-**URL Parameters:**
+| Parameter | Type   | Required | Description                 |
+|-----------|--------|----------|-----------------------------|
+| uuid      | string | Yes      | NFC UUID or numeric user ID |
 
-- `userId` (string, required): User UUID
+**Query Parameters:**
 
-**Body:**
+| Parameter | Type   | Required | Description                                                                                    |
+|-----------|--------|----------|------------------------------------------------------------------------------------------------|
+| day       | string | No       | Specific day to retrieve records for (`day1`, `day2`, `day3`). Defaults to current global day. |
 
+**Success Response (200 OK):**
 ```json
 {
-  "role": "security",
-  "diet": "veg",
-  "allergens": "peanuts",
-  "bagsChecked": true,
-  "attendance": true,
-  "receivedFood": false
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "User Name",
+  "email": "user@example.com",
+  "image": null,
+  "is_frozen": false,
+  "approval_status": "approved",
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-02T00:00:00.000Z",
+  "profile": {
+    "id": "profile-id",
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "day": "day1",
+    "bagsChecked": false,
+    "attendance": true,
+    "receivedFood": false,
+    "diet": "nonveg",
+    "allergens": null,
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-02T00:00:00.000Z"
+  },
+  "nfcLink": {
+    "id": "nfc-id",
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "uuid": "550e8400-e29b-41d4-a716-446655440001",
+    "scanCount": 5,
+    "lastScannedAt": "2026-01-02T10:00:00.000Z",
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  },
+  "role": {
+    "id": 1,
+    "name": "user",
+    "description": "Regular user"
+  }
 }
 ```
 
-**All Fields Optional:**
-
-- `role` (string): New role (requires @wesmun.com)
-- `diet` (string): `veg` or `nonveg`
-- `allergens` (string): Allergen information
-- `bagsChecked` (boolean): Bag check status (current day only)
-- `attendance` (boolean): Attendance status (current day only)
-- `receivedFood` (boolean): Food received status (current day only)
-
-### Response
-
-**Success (200 OK):**
-
+**Redirect Response (307 Temporary Redirect):**
+If a numeric user ID is provided instead of UUID:
 ```json
 {
-  "success": true
+  "redirect": true,
+  "correctUuid": "550e8400-e29b-41d4-a716-446655440001",
+  "message": "Redirecting to NFC UUID"
+}
+```
+
+**No Content Response (204 No Content):**
+If user is not authenticated (security requirement).
+
+**Error Responses:**
+
+| Status Code | Response                              | Description                              |
+|-------------|---------------------------------------|------------------------------------------|
+| 204         | No content                            | Not authenticated (security requirement) |
+| 400         | `{"error": "Invalid NFC identifier"}` | UUID parameter is empty or invalid       |
+| 400         | `{"error": "Invalid UUID format"}`    | UUID format is invalid                   |
+| 403         | `{"error": "Forbidden"}`              | Insufficient permissions                 |
+| 404         | `{"error": "User not approved"}`      | User exists but not approved             |
+| 404         | `{"error": "NFC link not found"}`     | No NFC link found for user               |
+| 404         | `{"error": "User not found"}`         | User does not exist                      |
+| 500         | `{"error": "Internal server error"}`  | Server error                             |
+
+**File:** `app/api/get/users/[uuid]/route.ts`
+
+**Notes:**
+- Accepts both NFC UUID and numeric user IDs
+- If numeric ID provided, responds with 307 redirect to correct UUID
+- Returns 204 No Content if not authenticated (security requirement)
+- Creates audit log entry for NFC scan (action: `nfc_scan`)
+- Increments NFC link scan count
+- Only returns approved users
+- Updates NFC link's `last_scanned_at` timestamp
+
+---
+
+### GET /api/get/users/pending
+
+Retrieves all users with pending approval status.
+
+**Endpoint:** `GET /api/get/users/pending`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** No
+
+**Permissions Required:** `canApproveUsers`
+
+**Success Response (200 OK):**
+```json
+{
+  "users": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "pending@example.com",
+      "name": "Pending User",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "approval_status": "pending"
+    }
+  ]
 }
 ```
 
 **Error Responses:**
 
-- `400` - Invalid request or role
-- `401` - Unauthorized
-- `403` - Forbidden
-- `404` - User not found
-- `500` - Internal server error
+| Status Code | Response                             | Description              |
+|-------------|--------------------------------------|--------------------------|
+| 401         | `{"error": "Unauthorized"}`          | Not authenticated        |
+| 403         | `{"error": "Forbidden"}`             | Insufficient permissions |
+| 500         | `{"error": "Internal server error"}` | Server error             |
 
-### Implementation Details
+**File:** `app/api/get/users/pending/route.ts`
 
-- **File:** `app/api/patch/users/[userId]/route.ts`
-- **Permission Check:** `hasPermission(user.role, "canManageUsers")`
-- **CSRF:** Required via `validateCsrfFromRequest()`
-- **Audit Log:** Creates `profile_update_admin` entry
-
-### Notes
-
-- Role changes only for reserved domain emails
-- Wesmun emails cannot be assigned 'user' role
-- Diet/allergen updates apply to all days
-- Daily fields (bags, attendance, food) apply to current day only
-- Creates profile/day_records if they don't exist
+**Notes:**
+- Returns only users with `approval_status = 'pending'`
+- Ordered by creation date (most recent first)
+- Dates are serialized as ISO strings
 
 ---
 
-## DELETE /api/delete/users/[userId]
+### GET /api/get/users/exports
 
-Deletes a single user account.
+Exports user data in PDF or CSV format.
 
-### Authentication
+**Endpoint:** `GET /api/get/users/exports`
 
-- **Required:** Yes
-- **Required Permission:** `canManageUsers`
-- **Permission Dependencies:** Requires `canViewAllUsers`
-- **CSRF Protection:** Required
+**Authentication Required:** Yes
 
-### Request
+**CSRF Token Required:** No
 
-**Headers:**
+**Permissions Required:** `canManageUsers`
 
-```
-Cookie: session_token=<token>
-X-CSRF-Token: <csrf-token>
-```
+**Query Parameters:**
 
-**URL Parameters:**
+| Parameter | Type   | Required | Description                                                             |
+|-----------|--------|----------|-------------------------------------------------------------------------|
+| format    | string | Yes      | Export format: `pdf` or `csv`                                           |
+| day       | string | No       | Day to export (`day1`, `day2`, `day3`). Defaults to current global day. |
 
-- `userId` (string, required): User UUID
-
-### Response
-
-**Success (200 OK):**
-
-```json
-{
-  "success": true
-}
-```
+**Success Response (200 OK):**
+Returns file download with appropriate headers:
+- PDF: `Content-Type: application/pdf`, `Content-Disposition: attachment; filename=users-{day}.pdf`
+- CSV: `Content-Type: text/csv`, `Content-Disposition: attachment; filename=users-{day}.csv`
 
 **Error Responses:**
 
-- `400` - Cannot delete self
-- `401` - Unauthorized
-- `403` - Cannot delete Emergency Admin
-- `404` - User not found
-- `500` - Internal server error
+| Status Code | Response                                | Description               |
+|-------------|-----------------------------------------|---------------------------|
+| 400         | `{"error": "Invalid format parameter"}` | Format not `pdf` or `csv` |
+| 401         | `{"error": "Unauthorized"}`             | Not authenticated         |
+| 403         | `{"error": "Forbidden"}`                | Insufficient permissions  |
+| 500         | `{"error": "Internal server error"}`    | Server error              |
 
-### Implementation Details
+**File:** `app/api/get/users/exports/route.ts`
 
-- **File:** `app/api/delete/users/[userId]/route.ts`
-- **Permission Check:** `hasPermission(user.role, "canManageUsers")`
-- **Protection:** Cannot delete self or emergency admin
-- **Cascading:** Deletes all associated data (profiles, day_records, nfc_links, sessions)
-- **Audit:** Creates `user_delete` audit log
+**Implementation:** Uses `handleExport` function from `@/lib/server/utils/exportUserData`
+
+**Notes:**
+- Exports data for the specified day or current global day
+- PDF includes formatted tables with user information
+- CSV includes headers and properly escaped data
+- Both formats include day records (bags_checked, attendance, received_food, diet, allergens)
 
 ---
 
-## PATCH /api/patch/users/freeze/[userId]
+### POST /api/post/users/exports
 
-Freeze or unfreeze a user account. Frozen users can log in but cannot perform any actions or be modified by staff.
+Same as GET /api/get/users/exports but accepts parameters in request body.
 
-### Authentication
+**Endpoint:** `POST /api/post/users/exports`
 
-- **Required:** Yes
-- **Required Permission:** `canManageUsers`
-- **Permission Dependencies:** Requires `canViewAllUsers`
-- **CSRF Protection:** Required
+**Authentication Required:** Yes
 
-### Request
+**CSRF Token Required:** No
 
-**Headers:**
+**Permissions Required:** `canManageUsers`
 
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-X-CSRF-Token: <csrf-token>
-```
-
-**URL Parameters:**
-
-- `userId` (string, required): User UUID
-
-**Body:**
-
+**Request Body:**
 ```json
 {
-  "isFrozen": true
+  "format": "pdf",
+  "day": "day1"
 }
 ```
 
-### Response
+**Response:** Same as GET /api/get/users/exports
 
-**Success (200 OK):**
+**File:** `app/api/post/users/exports/route.ts`
 
+---
+
+## User Creation
+
+### POST /api/post/users
+
+Creates a new data-only user (without password, cannot log in). Delegates use this endpoint.
+
+**Endpoint:** `POST /api/post/users`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canManageUsers`
+
+**Request Body:**
+```json
+{
+  "email": "delegate@example.com",
+  "name": "Delegate Name",
+  "diet": "veg",
+  "allergens": "Nuts, Dairy"
+}
+```
+
+**Request Body Schema:**
+
+| Field     | Type   | Required | Description                                                   |
+|-----------|--------|----------|---------------------------------------------------------------|
+| email     | string | Yes      | User's email address                                          |
+| name      | string | Yes      | User's display name                                           |
+| diet      | string | No       | Dietary preference (`veg` or `nonveg`). Defaults to `nonveg`. |
+| allergens | string | No       | Allergen information (max 500 characters)                     |
+
+**Success Response (200 OK):**
 ```json
 {
   "success": true,
-  "message": "User frozen successfully",
+  "message": "User created successfully",
   "user": {
-    "id": "user-123",
-    "name": "John Doe",
-    "email": "john@example.com",
-    "isFrozen": true
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "delegate@example.com",
+    "name": "Delegate Name",
+    "role": "user"
   }
 }
 ```
 
 **Error Responses:**
 
-- `400` - Invalid request body
-- `401` - Unauthorized
-- `403` - Cannot freeze admin users
-- `403` - Cannot freeze yourself
-- `404` - User not found
-- `500` - Internal server error
+| Status Code | Response                                                                                          | Description                                         |
+|-------------|---------------------------------------------------------------------------------------------------|-----------------------------------------------------|
+| 400         | `{"error": "Email and name are required"}`                                                        | Missing required fields                             |
+| 400         | `{"error": "Cannot create user with reserved emergency admin name or email."}`                    | Reserved name/email                                 |
+| 400         | `{"error": "wesmun.com emails not allowed for regular users. Use the Team Members tab instead."}` | Reserved email domain                               |
+| 400         | `{"error": "Allergens field too long"}`                                                           | Allergens > 500 characters                          |
+| 400         | `{"error": "<error message>"}`                                                                    | Other validation error (e.g., email already exists) |
+| 401         | `{"error": "Unauthorized"}`                                                                       | Not authenticated                                   |
+| 403         | `{"error": "Forbidden"}`                                                                          | Insufficient permissions                            |
+| 403         | `{"error": "Invalid CSRF token"}`                                                                 | CSRF validation failed                              |
+| 500         | `{"error": "Internal server error"}`                                                              | Server error                                        |
 
-### Implementation Details
+**Side Effects:**
+- Creates user with `approval_status = 'approved'` (auto-approved)
+- Assigns role `user`
+- Does NOT create password (data-only account, cannot log in)
+- Creates profile with diet and allergen information
+- Creates day_records for all days (day1, day2, day3) with defaults
+- Creates audit log entry (action: `data_only_user_create`)
 
-- **File:** `app/api/patch/users/freeze/[userId]/route.ts`
-- **Permission Check:** `hasPermission(user.role, "canManageUsers")`
-- **Protections:**
-  - Cannot freeze admin role users
-  - Cannot freeze yourself
-  - Cannot freeze emergency admin
-- **Audit Logging:** Creates `user_frozen` or `user_unfrozen` audit log entry
-- **Database:** Updates `is_frozen` column in users table
+**File:** `app/api/post/users/route.ts`
 
-### Frozen User Behavior
-
-**UI/UX Changes:**
-
-1. **User List:**
-   - Shows blue `[🔵 Frozen]` badge next to username
-   - Snowflake freeze button turns blue when frozen
-
-2. **Edit Dialog:**
-   - Shows blue frozen badge in dialog title
-   - Displays prominent blue alert box explaining frozen status
-   - All form fields disabled (inputs, selects, checkboxes)
-   - Save button hidden, only Close button available
-
-3. **Day Views (NFC Scan):**
-   - Day status badge shows `[🔵 Frozen]` instead of `[✏️ Edit]` or `[🔒 Read-Only]`
-   - Blue frozen alert appears at top of view
-   - All fields remain disabled across all days
-   - Frozen status overrides day-based permissions
-
-**Permission Impact:**
-
-- Frozen users fail ALL permission checks
-- Frozen status checked before role permissions
-- Even emergency admin loses permissions when frozen
-- Frozen users blocked at middleware, permission, and UI layers
-
-**For Frozen Users (when logged in):**
-
-- Can log in to see frozen message
-- Cannot access any protected pages
-- Cannot make any API calls
-- Cannot perform any actions
-- Home page shows frozen account message
-
-**For Staff Viewing Frozen Users:**
-
-- Can view all frozen user data
-- Cannot edit any frozen user fields
-- Cannot perform day-based updates on frozen users
-- Must unfreeze account before any modifications
-
-### Notes
-
-- Freezing is reversible - simply set `isFrozen: false`
-- All freeze/unfreeze actions are audit logged
-- Frozen users retain all data (not deleted)
-- Use freeze for temporary suspension
-- Use delete for permanent removal
+**Notes:**
+- Reserved email domains (e.g., @wesmun.com) cannot be used
+- Emergency admin name/email cannot be used
+- Data-only users cannot log in (no password set)
+- Auto-approved upon creation
+- Creates records for all 3 days
 
 ---
 
-## PATCH /api/patch/users/bulk
+### POST /api/post/users/bulk
 
-Updates multiple users simultaneously.
+Creates multiple data-only users in bulk.
 
-### Authentication
+**Endpoint:** `POST /api/post/users/bulk`
 
-- **Required:** Yes
-- **Required Permission:** `canManageUsers`
-- **Permission Dependencies:** Requires `canViewAllUsers`
-- **Field-Level Validation:** See notes below
-- **CSRF Protection:** Required
+**Authentication Required:** Yes
 
-### Request
+**CSRF Token Required:** Yes
 
-**Headers:**
+**Permissions Required:** `canManageUsers`
 
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-X-CSRF-Token: <csrf-token>
-```
-
-**Body:**
-
+**Request Body:**
 ```json
 {
-  "userIds": ["user-id-1", "user-id-2"],
+  "users": [
+    {
+      "email": "delegate1@example.com",
+      "name": "Delegate One",
+      "diet": "veg",
+      "allergens": "Nuts"
+    },
+    {
+      "email": "delegate2@example.com",
+      "name": "Delegate Two",
+      "diet": "nonveg",
+      "allergens": null
+    }
+  ]
+}
+```
+
+**Request Body Schema:**
+
+| Field             | Type   | Required | Description                                                   |
+|-------------------|--------|----------|---------------------------------------------------------------|
+| users             | array  | Yes      | Array of user objects to create                               |
+| users[].email     | string | Yes      | User's email address                                          |
+| users[].name      | string | Yes      | User's display name                                           |
+| users[].diet      | string | No       | Dietary preference (`veg` or `nonveg`). Defaults to `nonveg`. |
+| users[].allergens | string | No       | Allergen information                                          |
+
+**Success Response (200 OK):**
+```json
+{
+  "results": [
+    {
+      "email": "delegate1@example.com",
+      "success": true,
+      "message": "User created successfully",
+      "user": {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "email": "delegate1@example.com",
+        "name": "Delegate One"
+      }
+    },
+    {
+      "email": "delegate2@example.com",
+      "success": false,
+      "message": "Email already exists",
+      "user": null
+    }
+  ],
+  "success": true
+}
+```
+
+**Error Responses:**
+
+| Status Code | Response                               | Description                  |
+|-------------|----------------------------------------|------------------------------|
+| 400         | `{"error": "Users array is required"}` | Missing or empty users array |
+| 401         | `{"error": "Unauthorized"}`            | Not authenticated            |
+| 403         | `{"error": "Forbidden"}`               | Insufficient permissions     |
+| 403         | `{"error": "Invalid CSRF token"}`      | CSRF validation failed       |
+| 500         | `{"error": "Internal server error"}`   | Server error                 |
+
+**Side Effects:**
+- Creates each user as data-only account (same as POST /api/post/users)
+- Each user is auto-approved
+- Creates audit log entries for each user created
+- Partial success is possible (some users created, others failed)
+
+**File:** `app/api/post/users/bulk/route.ts`
+
+**Notes:**
+- Processes all users even if some fail
+- Returns individual results for each user
+- Same validation rules as singular user creation apply
+- Reserved emails/names are rejected per user
+
+---
+
+### POST /api/post/staff/bulk
+
+Creates multiple staff users (team members with passwords) in bulk. For @wesmun.com emails.
+
+**Endpoint:** `POST /api/post/staff/bulk`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canManageUsers`
+
+**Request Body:**
+```json
+{
+  "users": [
+    {
+      "email": "staff1@wesmun.com",
+      "name": "Staff Member One",
+      "password": "securePassword123",
+      "diet": "veg",
+      "allergens": null
+    },
+    {
+      "email": "staff2@wesmun.com",
+      "name": "Staff Member Two",
+      "password": "anotherSecurePassword",
+      "diet": "nonveg",
+      "allergens": "Shellfish"
+    }
+  ]
+}
+```
+
+**Request Body Schema:**
+
+| Field             | Type   | Required | Description                                                   |
+|-------------------|--------|----------|---------------------------------------------------------------|
+| users             | array  | Yes      | Array of staff user objects to create                         |
+| users[].email     | string | Yes      | User's email address                                          |
+| users[].name      | string | Yes      | User's display name                                           |
+| users[].password  | string | Yes      | User's password (minimum 6 characters)                        |
+| users[].diet      | string | No       | Dietary preference (`veg` or `nonveg`). Defaults to `nonveg`. |
+| users[].allergens | string | No       | Allergen information                                          |
+
+**Success Response (200 OK):**
+```json
+{
+  "results": [
+    {
+      "email": "staff1@wesmun.com",
+      "success": true,
+      "message": "User created successfully",
+      "user": {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "email": "staff1@wesmun.com",
+        "name": "Staff Member One"
+      }
+    },
+    {
+      "email": "staff2@wesmun.com",
+      "success": true,
+      "message": "User created successfully",
+      "user": {
+        "id": "550e8400-e29b-41d4-a716-446655440001",
+        "name": "Staff Member Two",
+        "email": "staff2@wesmun.com"
+      }
+    }
+  ],
+  "success": true
+}
+```
+
+**Error Responses:**
+
+| Status Code | Response                               | Description                  |
+|-------------|----------------------------------------|------------------------------|
+| 400         | `{"error": "Users array is required"}` | Missing or empty users array |
+| 401         | `{"error": "Unauthorized"}`            | Not authenticated            |
+| 403         | `{"error": "Forbidden"}`               | Insufficient permissions     |
+| 403         | `{"error": "Invalid CSRF token"}`      | CSRF validation failed       |
+| 500         | `{"error": "Internal server error"}`   | Server error                 |
+
+**Individual Result Errors:**
+Each user in results array may have:
+- `"Password is required and must be at least 6 characters long."`
+- `"Cannot create user with reserved emergency admin name or email."`
+- `"Email already exists"`
+
+**Side Effects:**
+- Creates users with passwords (can log in)
+- Assigns default role `user`
+- Auto-approved upon creation
+- Hashes passwords securely
+- Creates profile and day_records for all days
+- Creates audit log entries
+
+**File:** `app/api/post/staff/bulk/route.ts`
+
+**Notes:**
+- Intended for team members (typically @wesmun.com emails)
+- Unlike data-only users, these can log in with password
+- Password is required and validated (min 6 characters)
+- Emergency admin name/email cannot be used
+- Each user is processed individually, partial success possible
+
+---
+
+## User Updates
+
+### PATCH /api/patch/users/[userId]
+
+Updates a user's information by user ID. Can update role and profile fields.
+
+**Endpoint:** `PATCH /api/patch/users/[userId]`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canManageUsers`
+
+**Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| userId | string | Yes | User's unique identifier |
+
+**Request Body:**
+```json
+{
   "role": "security",
   "diet": "veg",
-  "allergens": "none",
+  "allergens": "Nuts",
   "bagsChecked": true,
   "attendance": true,
   "receivedFood": false
 }
 ```
 
-### Response
+**Request Body Schema:**
 
-**Success (200 OK):**
+| Field        | Type    | Required | Description                                             |
+|--------------|---------|----------|---------------------------------------------------------|
+| role         | string  | No       | New role name (`user`, `security`, `overseer`, `admin`) |
+| diet         | string  | No       | Dietary preference (`veg` or `nonveg`)                  |
+| allergens    | string  | No       | Allergen information                                    |
+| bagsChecked  | boolean | No       | Bags checked status (for current day)                   |
+| attendance   | boolean | No       | Attendance status (for current day)                     |
+| receivedFood | boolean | No       | Food received status (for current day)                  |
 
+**Success Response (200 OK):**
 ```json
 {
-  "success": true,
-  "updated": 2,
-  "missing": []
+  "success": true
 }
 ```
 
-### Implementation Details
+**Error Responses:**
 
-- **File:** `app/api/patch/users/bulk/route.ts`
-- **Base Permission:** `hasPermission(user.role, "canManageUsers")`
-- **Field Validation:** Checks specific permission helpers (e.g., `canUpdateBagsChecked`, `canUpdateAttendance`)
-- **Audit Log:** `profile_update_admin_bulk`
+| Status Code | Response                                                                                                                          | Description                                  |
+|-------------|-----------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
+| 400         | `{"error": "Invalid role"}`                                                                                                       | Role does not exist                          |
+| 401         | `{"error": "Unauthorized"}`                                                                                                       | Not authenticated                            |
+| 403         | `{"error": "Forbidden"}`                                                                                                          | Insufficient permissions                     |
+| 403         | `{"error": "Invalid CSRF token"}`                                                                                                 | CSRF validation failed                       |
+| 403         | `{"error": "Cannot modify a frozen account"}`                                                                                     | User account is frozen                       |
+| 403         | `{"error": "Role changes are only allowed for @wesmun.com email accounts"}`                                                       | Trying to change role for non-reserved email |
+| 403         | `{"error": "Reserved email accounts cannot be assigned the 'user' role. Please use 'security', 'overseer', or 'admin' instead."}` | Invalid role for reserved email              |
+| 404         | `{"error": "User not found"}`                                                                                                     | User does not exist                          |
+| 500         | `{"error": "Internal server error"}`                                                                                              | Server error                                 |
 
-### Notes
+**Side Effects:**
+- Updates user role (if provided and user has reserved email)
+- Updates diet and allergens across all days (if provided)
+- Updates daily fields (bagsChecked, attendance, receivedFood) for current global day only
+- Creates audit log entries for role changes
+- Creates audit log entries for profile updates
+- Updates `updated_at` timestamp
 
-- Diet/allergens update all days
-- Daily fields update current day only
-- Reserved email/domain rules enforced for role changes
-- Missing user IDs reported but do not fail operation
+**File:** `app/api/patch/users/[userId]/route.ts`
+
+**Notes:**
+- Frozen users cannot be updated
+- Role changes only allowed for reserved email domains (@wesmun.com)
+- Reserved emails cannot be assigned `user` role (must be `security`, `overseer`, or `admin`)
+- Diet and allergens are updated for all days
+- Daily fields (bags, attendance, food) are updated for current day only
+- Creates day_records if they don't exist
+- Ensures profiles exist before updating
 
 ---
 
-## POST /api/post/users/bulk
+### PATCH /api/patch/users/update/[uuid]
 
-Creates multiple data-only users simultaneously.
+Updates a user's profile information by NFC UUID. Used for NFC scanning workflows.
 
-### Authentication
+**Endpoint:** `PATCH /api/patch/users/update/[uuid]`
 
-- **Required:** Yes
-- **Required Permission:** `canManageUsers`
-- **CSRF Protection:** Required
+**Authentication Required:** Yes
 
-### Request
+**CSRF Token Required:** Yes
 
-**Headers:**
+**Permissions Required:** Varies by field (see below)
 
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-X-CSRF-Token: <csrf-token>
-```
+**Path Parameters:**
 
-**Body:**
+| Parameter | Type   | Required | Description                    |
+|-----------|--------|----------|--------------------------------|
+| uuid      | string | Yes      | NFC UUID (not numeric user ID) |
 
+**Request Body:**
 ```json
 {
-  "users": [
+  "bagsChecked": true,
+  "attendance": true,
+  "receivedFood": false,
+  "diet": "veg",
+  "allergens": "Nuts"
+}
+```
+
+**Request Body Schema:**
+
+| Field        | Type    | Required | Description                               | Permission Required                                             |
+|--------------|---------|----------|-------------------------------------------|-----------------------------------------------------------------|
+| bagsChecked  | boolean | No       | Bags checked status                       | `canUpdateBagsChecked` (set) or `canUnsetBagsChecked` (unset)   |
+| attendance   | boolean | No       | Attendance status                         | `canUpdateAttendance` (set) or `canUnsetAttendance` (unset)     |
+| receivedFood | boolean | No       | Food received status                      | `canUpdateFoodReceived` (set) or `canUnsetFoodReceived` (unset) |
+| diet         | string  | No       | Dietary preference                        | `canUpdateField` for diet                                       |
+| allergens    | string  | No       | Allergen information (max 500 characters) | `canUpdateField` for allergens                                  |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true
+}
+```
+
+**Error Responses:**
+
+| Status Code | Response                                          | Description                                      |
+|-------------|---------------------------------------------------|--------------------------------------------------|
+| 400         | `{"error": "Invalid NFC identifier"}`             | UUID parameter is empty                          |
+| 400         | `{"error": "Use NFC UUID instead of user ID"}`    | Numeric user ID provided                         |
+| 400         | `{"error": "Invalid UUID format"}`                | Invalid UUID format                              |
+| 400         | `{"error": "Allergens field too long"}`           | Allergens > 500 characters                       |
+| 401         | `{"error": "Unauthorized"}`                       | Not authenticated                                |
+| 403         | `{"error": "Forbidden: Cannot <action> <field>"}` | Insufficient permissions for specific field      |
+| 403         | `{"error": "Invalid CSRF token"}`                 | CSRF validation failed                           |
+| 403         | `{"error": "Cannot modify a frozen account"}`     | User account is frozen                           |
+| 404         | `{"error": "NFC link not found"}`                 | User or NFC link not found, or user not approved |
+| 500         | `{"error": "Internal server error"}`              | Server error                                     |
+
+**Side Effects:**
+- Updates day_records for current global day
+- Creates day_record if it doesn't exist (with defaults from profiles table)
+- Creates audit log entries for each field changed (e.g., `set_bags_checked`, `unset_attendance`)
+- Updates `updated_at` timestamp on day_records
+- Does NOT update diet/allergens globally (only for current day)
+
+**File:** `app/api/patch/users/update/[uuid]/route.ts`
+
+**Notes:**
+- Only accepts NFC UUIDs, not numeric user IDs
+- Frozen users cannot be updated
+- Only updates approved users
+- Field-level permission checks (different permissions for set vs unset)
+- Creates day_record if it doesn't exist for the current day
+- Copies diet/allergens from profiles table when creating day_record
+- Audit logs include before/after values
+- Each field update creates a separate audit log entry
+
+---
+
+### PATCH /api/patch/users/bulk
+
+Updates multiple users at once.
+
+**Endpoint:** `PATCH /api/patch/users/bulk`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canManageUsers` (plus field-specific permissions)
+
+**Request Body:**
+```json
+{
+  "userIds": [
+    "550e8400-e29b-41d4-a716-446655440000",
+    "550e8400-e29b-41d4-a716-446655440001"
+  ],
+  "role": "security",
+  "diet": "veg",
+  "allergens": null,
+  "bagsChecked": true,
+  "attendance": true,
+  "receivedFood": false
+}
+```
+
+**Request Body Schema:**
+
+| Field        | Type    | Required | Description                                      |
+|--------------|---------|----------|--------------------------------------------------|
+| userIds      | array   | Yes      | Array of user IDs to update                      |
+| role         | string  | No       | New role for all users                           |
+| diet         | string  | No       | Dietary preference for all users                 |
+| allergens    | string  | No       | Allergen information for all users               |
+| bagsChecked  | boolean | No       | Bags checked status for all users (current day)  |
+| attendance   | boolean | No       | Attendance status for all users (current day)    |
+| receivedFood | boolean | No       | Food received status for all users (current day) |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true,
+  "updated": 2
+}
+```
+
+**Error Responses:**
+
+| Status Code | Response                                                                                                                            | Description                           |
+|-------------|-------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------|
+| 400         | `{"error": "userIds must be a non-empty array"}`                                                                                    | Invalid or empty userIds              |
+| 400         | `{"error": "Invalid role"}`                                                                                                         | Role does not exist                   |
+| 401         | `{"error": "Unauthorized"}`                                                                                                         | Not authenticated                     |
+| 403         | `{"error": "Forbidden"}`                                                                                                            | Insufficient permissions              |
+| 403         | `{"error": "Invalid CSRF token"}`                                                                                                   | CSRF validation failed                |
+| 403         | `{"error": "Cannot modify frozen accounts", "frozenUsers": [...]}`                                                                  | Some users are frozen                 |
+| 403         | `{"error": "Role changes only allowed for @wesmun.com accounts", "invalid": [...]}`                                                 | Some users don't have reserved emails |
+| 403         | `{"error": "wesmun.com email accounts cannot be assigned the 'user' role. Please use 'security', 'overseer', or 'admin' instead."}` | Invalid role for reserved emails      |
+| 403         | `{"error": "Forbidden - insufficient permissions to update <field>"}`                                                               | Missing field-level permission        |
+| 500         | `{"error": "Internal server error"}`                                                                                                | Server error                          |
+
+**Side Effects:**
+- Updates roles for users with reserved emails only
+- Updates diet and allergens globally (all days)
+- Updates daily fields for current global day only
+- Creates profiles and day_records if they don't exist
+- Creates audit log entry for bulk operation
+- Creates individual audit log entries for each user
+- Updates `updated_at` timestamps
+
+**File:** `app/api/patch/users/bulk/route.ts`
+
+**Notes:**
+- Validates all userIds exist before making changes
+- Checks for frozen users before proceeding
+- Role changes only for reserved email domains
+- Reserved emails cannot be assigned `user` role
+- Field-level permission checks for defense in depth
+- Creates records for all 3 days if they don't exist
+- Partial failures prevented (all-or-nothing for validation)
+
+---
+
+### PATCH /api/patch/users/freeze/[userId]
+
+Toggles the freeze status of a user account. Frozen accounts cannot be modified or deleted.
+
+**Endpoint:** `PATCH /api/patch/users/freeze/[userId]`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canFreezeUsers` (when freezing) or `canUnfreezeUsers` (when unfreezing)
+
+**Path Parameters:**
+
+| Parameter | Type   | Required | Description              |
+|-----------|--------|----------|--------------------------|
+| userId    | string | Yes      | User's unique identifier |
+
+**Request Body:**
+```json
+{
+  "isFrozen": true
+}
+```
+
+**Request Body Schema:**
+
+| Field    | Type    | Required | Description       |
+|----------|---------|----------|-------------------|
+| isFrozen | boolean | Yes      | New freeze status |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true,
+  "isFrozen": true
+}
+```
+
+**Error Responses:**
+
+| Status Code | Response                                                            | Description                  |
+|-------------|---------------------------------------------------------------------|------------------------------|
+| 400         | `{"error": "Invalid freeze status"}`                                | isFrozen not boolean         |
+| 401         | `{"error": "Unauthorized"}`                                         | Not authenticated            |
+| 403         | `{"error": "Forbidden: You don't have permission to freeze users"}` | Missing canFreezeUsers perm  |
+| 403         | `{"error": "Forbidden: You don't have permission to unfreeze users"}` | Missing canUnfreezeUsers perm |
+| 403         | `{"error": "Invalid CSRF token"}`                                   | CSRF validation failed       |
+| 403         | `{"error": "Cannot freeze admin users"}`                            | Trying to freeze admin       |
+| 403         | `{"error": "Cannot freeze yourself"}`                               | Trying to freeze own account |
+| 404         | `{"error": "User not found"}`                                       | User does not exist          |
+| 500         | `{"error": "Internal server error"}`                                | Server error                 |
+
+**Side Effects:**
+- Updates `is_frozen` status
+- Creates audit log entry (action: `user_frozen` or `user_unfrozen`)
+- Updates `updated_at` timestamp
+- Prevents admin users from being frozen
+- Prevents users from freezing themselves
+
+**File:** `app/api/patch/users/freeze/[userId]/route.ts`
+
+**Notes:**
+- Admin users cannot be frozen (security measure)
+- Users cannot freeze their own account
+- Frozen users cannot be updated or deleted
+- Audit log includes previous and new freeze status
+- Used for account protection/preservation
+- Separate permissions for freeze and unfreeze operations allow fine-grained control
+
+---
+
+### PATCH /api/patch/users/freeze/bulk
+
+Bulk freeze or unfreeze multiple user accounts at once. Only available for user role accounts.
+
+**Endpoint:** `PATCH /api/patch/users/freeze/bulk`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canFreezeUsers` (when freezing) or `canUnfreezeUsers` (when unfreezing)
+
+**Request Body:**
+```json
+{
+  "userIds": ["user-id-1", "user-id-2", "user-id-3"],
+  "isFrozen": true
+}
+```
+
+**Request Body Schema:**
+
+| Field    | Type     | Required | Description                          |
+|----------|----------|----------|--------------------------------------|
+| userIds  | string[] | Yes      | Array of user IDs to freeze/unfreeze |
+| isFrozen | boolean  | Yes      | New freeze status for all users      |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true,
+  "updated": 3,
+  "missing": ["user-id-4"],
+  "forbidden": [
     {
-      "email": "user1@example.com",
-      "name": "User One",
-      "diet": "veg",
-      "allergens": "peanuts"
+      "id": "admin-user-id",
+      "email": "admin@example.com",
+      "reason": "Admin users cannot be frozen"
     }
+  ],
+  "isFrozen": true
+}
+```
+
+**Response Schema:**
+
+| Field     | Type     | Description                                    |
+|-----------|----------|------------------------------------------------|
+| success   | boolean  | Operation status                               |
+| updated   | number   | Number of users successfully updated           |
+| missing   | string[] | User IDs not found (optional)                  |
+| forbidden | array    | Users that couldn't be frozen with reasons     |
+| isFrozen  | boolean  | The freeze status that was applied             |
+
+**Error Responses:**
+
+| Status Code | Response                                                              | Description                   |
+|-------------|-----------------------------------------------------------------------|-------------------------------|
+| 400         | `{"error": "userIds must be a non-empty array"}`                      | Invalid or empty userIds      |
+| 400         | `{"error": "Invalid freeze status"}`                                  | isFrozen not boolean          |
+| 401         | `{"error": "Unauthorized"}`                                           | Not authenticated             |
+| 403         | `{"error": "Forbidden: You don't have permission to freeze users"}`   | Missing canFreezeUsers perm   |
+| 403         | `{"error": "Forbidden: You don't have permission to unfreeze users"}` | Missing canUnfreezeUsers perm |
+| 403         | `{"error": "Invalid CSRF token"}`                                     | CSRF validation failed        |
+| 500         | `{"error": "Internal server error"}`                                  | Server error                  |
+
+**Side Effects:**
+- Updates `is_frozen` status for all valid users
+- Creates audit log entry for each user (action: `user_frozen` or `user_unfrozen`)
+- Updates `updated_at` timestamp for each user
+- Skips admin users automatically
+- Skips the requesting user automatically
+- Skips users already in the desired state
+
+**File:** `app/api/patch/users/freeze/bulk/route.ts`
+
+**Notes:**
+- Only applies to **user role** accounts - other roles must be frozen individually
+- Admin users are automatically skipped (cannot be frozen)
+- Users cannot freeze themselves (automatically skipped)
+- Users already in the desired state are skipped
+- Each successfully frozen/unfrozen user gets an audit log entry
+- Audit logs include `bulkOperation: true` flag
+- Missing users are reported but don't fail the operation
+- Forbidden users are reported with reasons
+- Operation succeeds even if some users are skipped
+
+---
+
+## User Deletion
+
+### DELETE /api/delete/users/[userId]
+
+Deletes a single user by ID.
+
+**Endpoint:** `DELETE /api/delete/users/[userId]`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canManageUsers`
+
+**Path Parameters:**
+
+| Parameter | Type   | Required | Description              |
+|-----------|--------|----------|--------------------------|
+| userId    | string | Yes      | User's unique identifier |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true
+}
+```
+
+**Error Responses:**
+
+| Status Code | Response                                             | Description                      |
+|-------------|------------------------------------------------------|----------------------------------|
+| 400         | `{"error": "Cannot delete your own account"}`        | Trying to delete self            |
+| 401         | `{"error": "Unauthorized"}`                          | Not authenticated                |
+| 403         | `{"error": "Forbidden"}`                             | Insufficient permissions         |
+| 403         | `{"error": "Invalid CSRF token"}`                    | CSRF validation failed           |
+| 403         | `{"error": "Cannot delete a frozen account"}`        | User is frozen                   |
+| 403         | `{"error": "Cannot delete Emergency Admin account"}` | Trying to delete emergency admin |
+| 404         | `{"error": "User not found"}`                        | User does not exist              |
+| 500         | `{"error": "Internal server error"}`                 | Server error                     |
+
+**Side Effects:**
+- Deletes user from database (CASCADE deletes related records)
+- Creates audit log entry (action: `user_delete`)
+- Deletes associated profiles, day_records, NFC links, sessions, etc.
+
+**File:** `app/api/delete/users/[userId]/route.ts`
+
+**Notes:**
+- Cannot delete own account (security measure)
+- Cannot delete frozen accounts
+- Cannot delete emergency admin
+- Any role can be deleted in singular deletion (unlike bulk)
+- Cascade delete removes all related records automatically
+
+---
+
+### POST /api/delete/users/bulk
+
+Deletes multiple users at once.
+
+**Endpoint:** `POST /api/delete/users/bulk`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canManageUsers`
+
+**Request Body:**
+```json
+{
+  "userIds": [
+    "550e8400-e29b-41d4-a716-446655440000",
+    "550e8400-e29b-41d4-a716-446655440001"
   ]
 }
 ```
 
-### Response
+**Request Body Schema:**
 
-**Success (200 OK):**
+| Field   | Type  | Required | Description                 |
+|---------|-------|----------|-----------------------------|
+| userIds | array | Yes      | Array of user IDs to delete |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true,
+  "deleted": 2,
+  "missing": [],
+  "forbidden": []
+}
+```
+
+**Response Schema:**
+
+| Field     | Type    | Description                                    |
+|-----------|---------|------------------------------------------------|
+| success   | boolean | Always true on success                         |
+| deleted   | number  | Number of users successfully deleted           |
+| missing   | array   | User IDs that were not found                   |
+| forbidden | array   | User IDs that could not be deleted (protected) |
+
+**Error Responses:**
+
+| Status Code | Response                              | Description                |
+|-------------|---------------------------------------|----------------------------|
+| 400         | `{"error": "userIds array required"}` | Missing or invalid userIds |
+| 401         | `{"error": "Unauthorized"}`           | Not authenticated          |
+| 403         | `{"error": "Forbidden"}`              | Insufficient permissions   |
+| 403         | `{"error": "Invalid CSRF token"}`     | CSRF validation failed     |
+| 500         | `{"error": "Internal server error"}`  | Server error               |
+
+**Forbidden Deletions (added to forbidden array):**
+- Current user's own account
+- Protected roles (`admin`, `security`, `overseer`) - checked via `isProtectedRole()`
+- Reserved email accounts (@wesmun.com)
+- Frozen users
+
+**Side Effects:**
+- Deletes deletable users from database
+- Creates consolidated bulk audit log entry (action: `user_bulk_delete`)
+- Creates individual audit log entries for each deleted user (action: `user_delete`)
+- Cascade deletes remove all related records
+
+**File:** `app/api/delete/users/bulk/route.ts`
+
+**Notes:**
+- Partial success possible (some deleted, some forbidden/missing)
+- Protected users moved to `forbidden` array without error
+- Cannot delete self, admins, security, overseers, or reserved emails in bulk
+- Use singular deletion for protected roles
+- Frozen users cannot be bulk deleted
+- Returns arrays of forbidden and missing IDs for client handling
+
+---
+
+## User Approvals
+
+### POST /api/post/user-approvals
+
+Approves or rejects a pending user registration.
+
+**Endpoint:** `POST /api/post/user-approvals`
+
+**Authentication Required:** Yes
+
+**CSRF Token Required:** Yes
+
+**Permissions Required:** `canApproveUsers`
+
+**Request Body:**
+```json
+{
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "approved": true
+}
+```
+
+**Request Body Schema:**
+
+| Field    | Type    | Required | Description                      |
+|----------|---------|----------|----------------------------------|
+| userId   | string  | Yes      | User's unique identifier         |
+| approved | boolean | Yes      | True to approve, false to reject |
+
+**Success Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "User approved successfully"
+}
+```
+
+OR
 
 ```json
 {
   "success": true,
-  "results": [ "/* per-user results */" ]
+  "message": "User rejected successfully"
 }
 ```
 
-### Implementation Details
+**Error Responses:**
 
-- **File:** `app/api/post/users/bulk/route.ts`
-- **Permission Check:** `hasPermission(user.role, "canManageUsers")`
-- **Validation:** Reserved emails blocked; emergency admin protected
+| Status Code | Response                                                         | Description              |
+|-------------|------------------------------------------------------------------|--------------------------|
+| 400         | `{"error": "Invalid request"}`                                   | Missing userId           |
+| 401         | `{"error": "Unauthorized"}`                                      | Not authenticated        |
+| 403         | `{"error": "Forbidden"}`                                         | Insufficient permissions |
+| 403         | `{"error": "Invalid CSRF token"}`                                | CSRF validation failed   |
+| 403         | `{"error": "Cannot change approval status of a frozen account"}` | User is frozen           |
+| 404         | `{"error": "User not found"}`                                    | User does not exist      |
+| 500         | `{"error": "Internal server error"}`                             | Server error             |
+
+**Side Effects:**
+- Updates `approval_status` to `approved` or `rejected`
+- Sets `approved_by` to current user's ID
+- Sets `approved_at` to current timestamp
+- Creates audit log entry (action: `user_approved` or `user_rejected`)
+- If approved, user can now log in
+- If rejected, user cannot log in
+
+**File:** `app/api/post/user-approvals/route.ts`
+
+**Notes:**
+- Cannot change approval status of frozen users
+- Approved users can immediately log in (if they have password)
+- Rejected users cannot log in
+- Approval/rejection is permanent (can be changed later by updating again)
+- Audit log includes actor and target user details
 
 ---
 
-## POST /api/post/users
+## NFC Link Management
 
-Creates a single data-only user.
+### POST /api/post/createNFC
 
-### Authentication
+Creates an NFC link for a user. This associates a unique UUID with the user for scanning.
 
-- **Required:** Yes
-- **Required Permission:** `canManageUsers`
-- **CSRF Protection:** Required
+**Endpoint:** `POST /api/post/createNFC`
 
-### Request
+**Authentication Required:** Yes
 
-**Headers:**
+**CSRF Token Required:** Yes
 
-```
-Cookie: session_token=<token>
-Content-Type: application/json
-X-CSRF-Token: <csrf-token>
-```
+**Permissions Required:** `canManageUsers`
 
-**Body:**
-
+**Request Body:**
 ```json
 {
-  "email": "attendee@example.com",
-  "name": "Jane Attendee",
-  "diet": "veg",
-  "allergens": "none"
+  "userId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-### Response
+**Request Body Schema:**
 
-**Success (200 OK):**
+| Field  | Type   | Required | Description              |
+|--------|--------|----------|--------------------------|
+| userId | string | Yes      | User's unique identifier |
 
+**Success Response (200 OK):**
 ```json
 {
-  "success": true,
-  "message": "User created",
-  "user": { "item": "created user object" }
+  "uuid": "550e8400-e29b-41d4-a716-446655440001"
 }
 ```
 
-### Implementation Details
+**Response Schema:**
 
-- **File:** `app/api/post/users/route.ts`
-- **Permission Check:** `hasPermission(user.role, "canManageUsers")`
-- **Notes:** Email must not be reserved domain; creates profile/day_records
+| Field | Type   | Description                     |
+|-------|--------|---------------------------------|
+| uuid  | string | Generated NFC UUID for the user |
+
+**Error Responses:**
+
+| Status Code | Response                                                   | Description                    |
+|-------------|------------------------------------------------------------|--------------------------------|
+| 400         | `{"error": "Invalid userId"}`                              | Missing userId                 |
+| 400         | `{"error": "User already has an NFC link"}`                | NFC link already exists        |
+| 401         | `{"error": "Unauthorized"}`                                | Not authenticated              |
+| 403         | `{"error": "Forbidden"}`                                   | Insufficient permissions       |
+| 403         | `{"error": "Invalid CSRF token"}`                          | CSRF validation failed         |
+| 403         | `{"error": "Cannot create NFC link for a frozen account"}` | User is frozen                 |
+| 404         | `{"error": "User not found or not approved"}`              | User not found or not approved |
+| 500         | `{"error": "Internal server error"}`                       | Server error                   |
+
+**Side Effects:**
+- Creates nfc_links record with generated UUID
+- Creates audit log entry (action: `nfc_link_create`)
+- UUID is generated using `randomUUID()` from crypto module
+
+**File:** `app/api/post/createNFC/route.ts`
+
+**Notes:**
+- Only approved users can have NFC links created
+- Cannot create NFC link for frozen users
+- Each user can only have one NFC link
+- UUID is globally unique
+- Audit log includes generated UUID
 
 ---
 
-## Permission Requirements Summary
+## Common Patterns
 
-| Endpoint                                  | Base Permission   | Additional Permissions | Dependencies      |
-|-------------------------------------------|-------------------|------------------------|-------------------|
-| `GET /api/get/users`                      | `canViewAllUsers` | None                   | None              |
-| `GET/POST /api/get/users/exports`         | `canViewAllUsers` | None                   | None              |
-| `PATCH /api/patch/users/[userId]`         | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
-| `DELETE /api/delete/users/[userId]`       | `canManageUsers`  | None                   | `canViewAllUsers` |
-| `PATCH /api/patch/users/freeze/[userId]`  | `canManageUsers`  | None                   | `canViewAllUsers` |
-| `PATCH /api/patch/users/bulk`             | `canManageUsers`  | Field-specific         | `canViewAllUsers` |
-| `POST /api/post/users/bulk`               | `canManageUsers`  | None                   | `canViewAllUsers` |
-| `POST /api/post/users`                    | `canManageUsers`  | None                   | `canViewAllUsers` |
+### Frozen Accounts
+Frozen accounts cannot be:
+- Updated (any field)
+- Deleted
+- Approved/rejected
+- Assigned NFC links
+
+Frozen accounts CAN:
+- Be viewed
+- Have their freeze status toggled (by admins)
+
+### Reserved Emails
+Reserved email domains (e.g., @wesmun.com) have special restrictions:
+- Can only be created via staff bulk endpoint (with passwords)
+- Can have role changes (regular users cannot)
+- Cannot be assigned `user` role (must be `security`, `overseer`, or `admin`)
+- Cannot be bulk deleted (must use singular deletion)
+
+### Day Records
+- Day records store daily state (bags_checked, attendance, received_food)
+- Diet and allergens are stored both in profiles (global) and day_records (per-day)
+- Day records are created automatically when needed
+- Current day is determined from global day state
+- Updates to daily fields only affect current day
+- Updates to diet/allergens can affect all days or just current day depending on endpoint
+
+### Audit Logging
+All user modifications create audit logs with:
+- Actor (who made the change)
+- Target user (who was affected)
+- Action type
+- Details (before/after values, field names, etc.)
+- IP address and user agent
+
+---
+
+## Related Documentation
+
+- [Authentication API](%5BAPI's%5D%20Authentication.md)
+- [Admin API](%5BAPI's%5D%20Admin.md)
+- [NFC API](%5BAPI's%5D%20NFC.md)
+- [Audit API](%5BAPI's%5D%20Audit.md)

@@ -330,7 +330,11 @@ The account freeze feature allows administrators to temporarily suspend user acc
 
 **Who Can Freeze:**
 
-- Only users with `canManageUsers` permission (admins)
+- Users with `canFreezeUsers` permission (admins by default)
+
+**Who Can Unfreeze:**
+
+- Users with `canUnfreezeUsers` permission (admins by default)
 
 **Who Cannot Be Frozen:**
 
@@ -338,11 +342,17 @@ The account freeze feature allows administrators to temporarily suspend user acc
 - Yourself (self-protection)
 - Emergency admin
 
-**API Endpoint:**
+**API Endpoints:**
 
 ```
 PATCH /api/patch/users/freeze/[userId]
-Body: { "isFrozen": true }
+Body: { "isFrozen": true }   // Requires canFreezeUsers
+
+PATCH /api/patch/users/freeze/[userId]
+Body: { "isFrozen": false }  // Requires canUnfreezeUsers
+
+PATCH /api/patch/users/freeze/bulk
+Body: { "userIds": [...], "isFrozen": true/false }  // Requires canFreezeUsers or canUnfreezeUsers
 ```
 
 ### Security Layers
